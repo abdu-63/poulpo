@@ -8,15 +8,16 @@ Tout tient dans un seul fichier : `index.html`. Pas de build, pas de dépendance
 
 ## Contenu
 
-- **48 leçons** : 13 pour le TP3 Cassandra (étapes du TP, théorie, commandes du cours), 13 pour le cours Documents et le TP4 MongoDB, 12 pour la POO Java et 10 pour le Machine Learning.
-- **438 exercices** : 300 QCM (dont 97 questions de cours), 68 réponses à taper, 70 exercices de blocs.
-- **97 questions de cours ajoutées** : elles passent en tête de chaque leçon, avant les exercices techniques. Une pastille `Nouveau` signale les leçons déjà validées qui ont reçu ces questions.
+- **54 leçons** : 13 pour le TP3 Cassandra (étapes du TP, théorie, commandes du cours), 13 pour le cours Documents et le TP4 MongoDB, 11 pour le cours de POO Java, 7 pour les TP Java et 10 pour le Machine Learning.
+- **492 exercices** : 342 QCM (dont 126 questions de cours), 74 réponses à taper, 76 exercices de blocs.
+- **126 questions de cours ajoutées** : elles passent en tête de chaque leçon, avant les exercices techniques. Une pastille `Nouveau` signale les leçons déjà validées qui ont reçu ces questions.
 - **Sélecteur de cours** : en haut de l'accueil, un bouton ouvre la liste des cours. Le cours actif est sélectionné, les cours sans contenu sont marqués « Bientôt ». L'accueil, l'examen et la révision se limitent au cours choisi.
-- **Quatre parcours** : Cassandra et Documents dans le cours NoSQL, POO · Java dans le cours Java, et ML · ECE Lyon dans le cours Machine Learning. Chaque parcours débloque ses leçons une à une, avec 5 cœurs par leçon.
+- **Cinq parcours** : Cassandra et Documents dans le cours NoSQL, POO · Java et TPs · Java dans le cours Java, et ML · ECE Lyon dans le cours Machine Learning. Chaque parcours débloque ses leçons une à une, avec 5 cœurs par leçon.
+- **TPs Java** : un parcours dédié au fil rouge des TP1 à TP6 du parc d’ordinateurs. Chaque leçon reprend l’énoncé du TP dans un panneau « Énoncé du TP » et les exercices qui s’y rapportent : classe Computer, héritage, toString, collections et partitions, classe abstraite, interfaces.
 - **Machine Learning** : 10 leçons sur la carte de l’IA, les trois familles, le cycle d’un projet, la préparation, la régression, la classification, les arbres, K-Means, la validation croisée et le projet. Le contenu suit `CARTE_ML.pdf` et les séances S05R à S07R, en reprenant les bases des séances 1 à 4 (préparation, régression, classification) ; les notions retirées (ACP, score de silhouette, recherche d’hyperparamètres) ne sont pas exercées, et les forêts/boosting restent de la culture générale.
 - **Mode libre** : débloque toutes les leçons, même celles situées après une leçon non validée. Le réglage est conservé dans le navigateur.
 - **Examen blanc** : 20 questions tirées au hasard dans le cours sélectionné, note sur 20 et record personnel.
-- **Modes 100 % écrit / 100 % blocs** : un format qui s'applique aux questions des 48 modules, sans créer une session unique. Chaque module garde son nombre de questions ; les QCM deviennent des réponses à taper ou des mots à ordonner, les commandes changent de format. Réglable depuis les paramètres. L'examen blanc et la révision restent en format normal.
+- **Modes 100 % écrit / 100 % blocs** : un format qui s'applique aux questions des 54 modules, sans créer une session unique. Chaque module garde son nombre de questions ; les QCM deviennent des réponses à taper ou des mots à ordonner, les commandes changent de format. Réglable depuis les paramètres. L'examen blanc et la révision restent en format normal.
 - **Sauter une question** : le bouton rouge SKIP, à droite du bouton principal, affiche la correction, donne 0 point, envoie la question dans la révision et ne retire pas de cœur.
 - **Révision des erreurs** : les questions ratées du cours sélectionné reviennent dans une session dédiée.
 - **Scripts CQL et MQL** : une fois un parcours terminé, l'application génère le script complet correspondant, prêt à copier.
@@ -94,7 +95,7 @@ Les références visuelles (`ressources/`) restent locales : elles sont ignorée
 
 ## Modèle de contenu
 
-Les leçons vivent dans le tableau `L` de `index.html`. Chaque leçon a un nom, une icône, une liste d'exercices et un énoncé optionnel (« Énoncé du TP » pour NoSQL, « Rappel du cours » pour Java et « Carte mémo » pour Machine Learning). Le champ optionnel `c` la rattache à un parcours ; sans lui, elle appartient au parcours Cassandra. Les parcours sont déclarés dans `TR` avec leur cours parent (`co`), et les cours dans `COURSES`. Le cours NoSQL regroupe Cassandra et Documents ; le cours Java porte le parcours POO · Java ; le cours Machine Learning porte le parcours ML · ECE Lyon.
+Les leçons vivent dans le tableau `L` de `index.html`. Chaque leçon a un nom, une icône, une liste d'exercices et un énoncé optionnel (« Énoncé du TP » pour NoSQL et les TP Java, « Rappel du cours » pour le cours de POO Java, « Carte mémo » pour Machine Learning). Le champ optionnel `c` la rattache à un parcours ; sans lui, elle appartient au parcours Cassandra. Les parcours sont déclarés dans `TR` avec leur cours parent (`co`), et les cours dans `COURSES`. Le cours NoSQL regroupe Cassandra et Documents ; le cours Java porte les parcours POO · Java et TPs · Java ; le cours Machine Learning porte le parcours ML · ECE Lyon.
 
 ```js
 {

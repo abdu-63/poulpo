@@ -4,7 +4,7 @@ Consignes pour les agents de code qui travaillent sur ce dépôt. Lire ce fichie
 
 ## 1. Mission
 
-`index.html` est Poulpo, une application d'entraînement au TP3 Cassandra (EcoTrack), au cours 4 sur le modèle document, au TP4 MongoDB, à la POO Java et au cours Machine Learning. L'interface reprend les codes de Duolingo : parcours de leçons, cœurs, XP, série, examen blanc, correction immédiate. Un sélecteur de cours en haut de l'accueil permet de passer d'un cours à l'autre ; un cours sans leçons reste visible mais marqué « Bientôt ».
+`index.html` est Poulpo, une application d'entraînement au TP3 Cassandra (EcoTrack), au cours 4 sur le modèle document, au TP4 MongoDB, à la POO Java et à ses TP1 à TP6, et au cours Machine Learning. L'interface reprend les codes de Duolingo : parcours de leçons, cœurs, XP, série, examen blanc, correction immédiate. Un sélecteur de cours en haut de l'accueil permet de passer d'un cours à l'autre ; un cours sans leçons reste visible mais marqué « Bientôt ».
 
 Le public est francophone, principalement étudiant. Le ton est direct, encourageant, tutoyé. Le contenu technique doit rester exact : une requête CQL ou MQL fausse est un bug plus grave qu'un bouton mal aligné.
 
@@ -94,9 +94,9 @@ Il n'y a pas de modules : les fonctions sont globales et appelées par des attri
 
 `nv` est la version de contenu de la leçon : `max(cv)` de ses questions de cours. Il sert à afficher la pastille `Nouveau` et ne se stocke pas dans `L`.
 
-Le champ `c` est un identifiant de parcours déclaré dans `TR`. Le cours parent est porté par `TR[i].co` : `nosql` pour `cassandra` et `mongo`, `java` pour `java`, `ml` pour `ml`. Une leçon sans `c` appartient au parcours `cassandra`.
+Le champ `c` est un identifiant de parcours déclaré dans `TR`. Le cours parent est porté par `TR[i].co` : `nosql` pour `cassandra` et `mongo`, `java` pour `java` et `tps`, `ml` pour `ml`. Une leçon sans `c` appartient au parcours `cassandra`.
 
-`sp` est un fragment HTML affiché dans un panneau repliable au-dessus de l'exercice. Il est défini dans le tableau `SP`, à la même position que la leçon. Chaque leçon qui contient un exercice de blocs ou de saisie doit avoir un énoncé : il porte les colonnes, les types et les valeurs que la question ne répète pas. Le panneau s'intitule « Énoncé du TP » pour NoSQL, « Rappel du cours » pour Java et « Carte mémo » pour Machine Learning (`spCard`).
+`sp` est un fragment HTML affiché dans un panneau repliable au-dessus de l'exercice. Il est défini dans le tableau `SP`, à la même position que la leçon. Chaque leçon qui contient un exercice de blocs ou de saisie doit avoir un énoncé : il porte les colonnes, les types et les valeurs que la question ne répète pas. Le panneau s'intitule « Énoncé du TP » pour NoSQL et le parcours `tps`, « Rappel du cours » pour les leçons `java` et « Carte mémo » pour Machine Learning (`spCard`).
 
 ### 5.2 Exercice
 
@@ -143,13 +143,13 @@ Conséquences :
 - `spCard` retrouve l'énoncé avec `parseInt(ex.id)`, donc l'identifiant doit commencer par l'index de la leçon.
 - **Ajouter une leçon à la fin** est sûr. **Ajouter un exercice à la fin d'une leçon** est sûr. **Insérer au milieu** décale tous les identifiants suivants et invalide la progression existante.
 - Une question de cours ajoutée à la fin d'une leçon existante ne décale rien : elle est réordonnée au début par `start()`. Si la leçon était déjà vue, la pastille `Nouveau` revient grâce à `P.seen`.
-- `L` est découpé en parcours : `cassandra` (défaut), `mongo` (`c: "mongo"`), `java` (`c: "java"`) et `ml` (`c: "ml"`), rattachés à leurs cours. Le déblocage est calculé par parcours, mais les identifiants restent globaux.
+- `L` est découpé en parcours : `cassandra` (défaut), `mongo` (`c: "mongo"`), `java` (`c: "java"`), `tps` (`c: "tps"`) et `ml` (`c: "ml"`), rattachés à leurs cours. Le déblocage est calculé par parcours, mais les identifiants restent globaux.
 - Les numéros affichés dans le parcours (`1.`, `2.`…) sont relatifs au cours sélectionné ; ils ne doivent pas être confondus avec l'index global d'une leçon.
-- Si une insertion au milieu est indispensable : incrémenter `VERSION`, prévoir une migration de `P.done` et `P.wr`, ou assumer une remise à zéro. Documenter le choix.
+- Si une insertion au milieu est indispensable : incrémenter `VERSION`, prévoir une migration de `P.done` et `P.wr`, ou assumer une remise à zéro. Documenter le choix. Exemple : la v28 a créé le parcours `tps`, déplacé des exercices de TP hors des leçons `java` et remappé `P.wr` une seule fois avec `remapWr`, gardé par `P.mig`. Les nouvelles leçons sont ajoutées à la fin de `L`, jamais au milieu.
 
 ### 5.4 Énoncés du TP (`SP`)
 
-`SP` est un tableau parallèle à `L`. Il contient du HTML (balises `<b>`, `<code>`, `<ul>`, `<li>`), affiché en « Énoncé du TP » ou « Rappel du cours » selon le cours. Il est attaché aux leçons par :
+`SP` est un tableau parallèle à `L`. Il contient du HTML (balises `<b>`, `<code>`, `<ul>`, `<li>`), affiché en « Énoncé du TP » pour NoSQL et les TP Java, « Rappel du cours » pour le cours de POO Java et « Carte mémo » pour Machine Learning. Il est attaché aux leçons par :
 
 ```js
 L.forEach(function(l,i){l.sp=SP[i]});
@@ -170,7 +170,8 @@ Toute leçon ajoutée doit avoir une entrée `SP` au même index, même si elle 
 ```js
 {k:"cassandra",n:"Cassandra · TP3",co:"nosql"},
 {k:"ml",n:"ML · ECE Lyon",co:"ml"},
-{k:"java",n:"POO · Java",co:"java"}
+{k:"java",n:"POO · Java",co:"java"},
+{k:"tps",n:"TPs · Java",co:"java"}
 ```
 
 Fonctions utiles :
@@ -239,10 +240,10 @@ Ne pas renommer ces clés sans migration. Elles gardent leur nom historique `cas
 Format : `PLP1.<base64url(JSON)>.<djb2(base64)>`. L'ancien préfixe `ECO1` reste accepté à l'import.
 
 ```js
-{ v: 1, d: "010…", x: 120, s: 3, l: "Mon Nov 08 2026", b: 16, w: [ "3-2" ], n: { "0": 2 } }
+{ v: 1, d: "010…", x: 120, s: 3, l: "Mon Nov 08 2026", b: 16, w: [ "3-2" ], n: { "0": 2 }, m: 28 }
 ```
 
-`parseCode` vérifie le préfixe, la longueur, les types, les bornes et les identifiants d'exercice. `n` est optionnel, mais s'il est présent il doit être un objet de moins de 64 clés. `mergeCode` fusionne sans régression : union des leçons validées, maximum pour l'XP et le record, maximum pour la série en cas de même date, union des erreurs, maximum pour `seen`.
+`parseCode` vérifie le préfixe, la longueur, les types, les bornes et les identifiants d'exercice. `n` est optionnel, mais s'il est présent il doit être un objet de moins de 64 clés. `m` porte la version de migration des identifiants : un code antérieur à 28 voit ses erreurs remappées par `remapWr` avant la fusion. `mergeCode` fusionne sans régression : union des leçons validées, maximum pour l'XP et le record, maximum pour la série en cas de même date, union des erreurs, maximum pour `seen`.
 
 Le checksum djb2 détecte une corruption de copier-coller. **Ce n'est pas une sécurité.** Ne jamais s'en servir comme authentification.
 
@@ -439,7 +440,7 @@ Le script vérifie :
 24. Le manifeste, les icônes et `sw.js` se chargent sans 404 ; `navigator.serviceWorker.ready` passe.
 25. Après un premier chargement en `http(s)`, couper le réseau et recharger : l'application s'ouvre encore.
 26. Sur iPhone, Partager › « Sur l'écran d'accueil » installe l'icône et le lancement est en plein écran. Le stockage de l'app installée étant isolé de Safari, la progression se transfère avec un code `PLP1`.
-27. Le cours Java affiche 12 leçons dans le parcours POO · Java ; l'examen blanc et la révision ne tirent que ses questions, et les panneaux « Rappel du cours » s'ouvrent sur les exercices de saisie et de blocs.
+27. Le cours Java affiche 11 leçons dans le parcours POO · Java et 7 dans TPs · Java (vue d'ensemble puis TP1 à TP6) ; l'examen blanc et la révision tirent les questions des deux parcours, les panneaux « Rappel du cours » et « Énoncé du TP » s'ouvrent sur les exercices de saisie et de blocs.
 28. Le cours Machine Learning affiche 10 leçons dans le parcours ML · ECE Lyon ; l'examen blanc et la révision ne tirent que ses questions.
 29. Les panneaux « Carte mémo » s'ouvrent sur les exercices de saisie et de blocs du cours Machine Learning ; les QCM n'en affichent pas, et le script CQL/MQL n'apparaît pas dans ce cours.
 30. La carte mémo du projet résume le cycle en cinq étapes ; le cours détaillé peut en mentionner huit, sans que les exercices ne se contredisent.
