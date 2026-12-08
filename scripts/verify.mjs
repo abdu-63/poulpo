@@ -115,6 +115,10 @@ if (Array.isArray(L)) {
       if (!Array.isArray(lesson.ex) || lesson.ex.length === 0) {
         fail(`${where} (${lesson.n}) : aucun exercice`);
       }
+      const needsPanel = lesson.ex.some((exercise) => exercise.t != null || exercise.b != null);
+      if (needsPanel && (!Array.isArray(SP) || SP[lessonIndex] == null)) {
+        fail(`${where} (${lesson.n}) : un exercice de saisie ou de blocs exige un énoncé SP`);
+      }
       stats.lessons++;
 
       lesson.ex.forEach((exercise, exerciseIndex) => {

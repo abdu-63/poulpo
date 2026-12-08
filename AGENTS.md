@@ -4,7 +4,7 @@ Consignes pour les agents de code qui travaillent sur ce dépôt. Lire ce fichie
 
 ## 1. Mission
 
-`index.html` est Poulpo, une application d'entraînement au TP3 Cassandra (EcoTrack), au cours 4 sur le modèle document, au TP4 MongoDB, à la POO Java et à ses TP1 à TP6, et au cours Machine Learning. L'interface reprend les codes de Duolingo : parcours de leçons, cœurs, XP, série, examen blanc, correction immédiate. Un sélecteur de cours en haut de l'accueil permet de passer d'un cours à l'autre ; un cours sans leçons reste visible mais marqué « Bientôt ».
+`index.html` est Poulpo, une application d'entraînement au TP3 Cassandra (EcoTrack), au cours 4 sur le modèle document, au TP4 MongoDB, à la POO Java et à ses TP1 à TP6, à la révision EcoTrack (Redis et Cassandra) et au cours Machine Learning. L'interface reprend les codes de Duolingo : parcours de leçons, cœurs, XP, série, examen blanc, correction immédiate. Un sélecteur de cours en haut de l'accueil permet de passer d'un cours à l'autre ; un cours sans leçons reste visible mais marqué « Bientôt ».
 
 Le public est francophone, principalement étudiant. Le ton est direct, encourageant, tutoyé. Le contenu technique doit rester exact : une requête CQL ou MQL fausse est un bug plus grave qu'un bouton mal aligné.
 
@@ -94,9 +94,9 @@ Il n'y a pas de modules : les fonctions sont globales et appelées par des attri
 
 `nv` est la version de contenu de la leçon : `max(cv)` de ses questions de cours. Il sert à afficher la pastille `Nouveau` et ne se stocke pas dans `L`.
 
-Le champ `c` est un identifiant de parcours déclaré dans `TR`. Le cours parent est porté par `TR[i].co` : `nosql` pour `cassandra` et `mongo`, `java` pour `java` et `tps`, `ml` pour `ml`. Une leçon sans `c` appartient au parcours `cassandra`.
+Le champ `c` est un identifiant de parcours déclaré dans `TR`. Le cours parent est porté par `TR[i].co` : `nosql` pour `cassandra`, `mongo` et `ecotrack`, `java` pour `java` et `tps`, `ml` pour `ml`. Une leçon sans `c` appartient au parcours `cassandra`.
 
-`sp` est un fragment HTML affiché dans un panneau repliable au-dessus de l'exercice. Il est défini dans le tableau `SP`, à la même position que la leçon. Chaque leçon qui contient un exercice de blocs ou de saisie doit avoir un énoncé : il porte les colonnes, les types et les valeurs que la question ne répète pas. Le panneau s'intitule « Énoncé du TP » pour NoSQL et le parcours `tps`, « Rappel du cours » pour les leçons `java` et « Carte mémo » pour Machine Learning (`spCard`).
+`sp` est un fragment HTML affiché dans un panneau repliable au-dessus de l'exercice. Il est défini dans le tableau `SP`, à la même position que la leçon. Chaque leçon qui contient un exercice de blocs ou de saisie doit avoir un énoncé : il porte les colonnes, les types et les valeurs que la question ne répète pas. Le panneau s'intitule « Énoncé du TP » pour NoSQL et le parcours `tps`, « Rappel du cours » pour les leçons `java` et « Carte mémo » pour Machine Learning et le parcours `ecotrack` (`spCard`).
 
 ### 5.2 Exercice
 
@@ -143,7 +143,7 @@ Conséquences :
 - `spCard` retrouve l'énoncé avec `parseInt(ex.id)`, donc l'identifiant doit commencer par l'index de la leçon.
 - **Ajouter une leçon à la fin** est sûr. **Ajouter un exercice à la fin d'une leçon** est sûr. **Insérer au milieu** décale tous les identifiants suivants et invalide la progression existante.
 - Une question de cours ajoutée à la fin d'une leçon existante ne décale rien : elle est réordonnée au début par `start()`. Si la leçon était déjà vue, la pastille `Nouveau` revient grâce à `P.seen`.
-- `L` est découpé en parcours : `cassandra` (défaut), `mongo` (`c: "mongo"`), `java` (`c: "java"`), `tps` (`c: "tps"`) et `ml` (`c: "ml"`), rattachés à leurs cours. Le déblocage est calculé par parcours, mais les identifiants restent globaux.
+- `L` est découpé en parcours : `cassandra` (défaut), `mongo` (`c: "mongo"`), `ecotrack` (`c: "ecotrack"`), `java` (`c: "java"`), `tps` (`c: "tps"`) et `ml` (`c: "ml"`), rattachés à leurs cours. Le déblocage est calculé par parcours, mais les identifiants restent globaux.
 - Les numéros affichés dans le parcours (`1.`, `2.`…) sont relatifs au cours sélectionné ; ils ne doivent pas être confondus avec l'index global d'une leçon.
 - Si une insertion au milieu est indispensable : incrémenter `VERSION`, prévoir une migration de `P.done` et `P.wr`, ou assumer une remise à zéro. Documenter le choix. Exemple : la v28 a créé le parcours `tps`, déplacé des exercices de TP hors des leçons `java` et remappé `P.wr` une seule fois avec `remapWr`, gardé par `P.mig`. Les nouvelles leçons sont ajoutées à la fin de `L`, jamais au milieu.
 
@@ -162,13 +162,14 @@ Toute leçon ajoutée doit avoir une entrée `SP` au même index, même si elle 
 `COURSES` décrit ce que le sélecteur affiche : identifiant stable, nom, description, icône de `D` et dégradé de la vignette.
 
 ```js
-{k:"nosql",n:"NoSQL",d:"Cassandra, le modèle document et MongoDB, leçon par leçon.",ic:"database",bg:"linear-gradient(135deg,#1cb0f6,#0b86c9)"}
+{k:"nosql",n:"NoSQL",d:"Cassandra, MongoDB et la révision EcoTrack, leçon par leçon.",ic:"database",bg:"linear-gradient(135deg,#1cb0f6,#0b86c9)"}
 ```
 
 `TR` relie un parcours à son cours parent :
 
 ```js
 {k:"cassandra",n:"Cassandra · TP3",co:"nosql"},
+{k:"ecotrack",n:"EcoTrack · Révision",co:"nosql"},
 {k:"ml",n:"ML · ECE Lyon",co:"ml"},
 {k:"java",n:"POO · Java",co:"java"},
 {k:"tps",n:"TPs · Java",co:"java"}
@@ -404,6 +405,7 @@ Le script vérifie :
 - les blocs : `b` non vide, `x` valide, aucun jeton vide ;
 - les questions de cours : `co: 1`, QCM obligatoire, `cv` entier supérieur ou égal à 2 ;
 - la longueur de `SP` égale à celle de `L` ;
+- la présence d’un énoncé `SP` pour toute leçon qui contient une saisie ou des blocs ;
 - l'unicité des identifiants ;
 - les clés de stockage `cassduo`, `cassduo_ui` et `cassduo_sess` ;
 - des avertissements si tous les QCM ont `a: 0`, si une bonne réponse dépasse de 10 caractères la plus longue des autres options, ou si un `TODO` reste dans le fichier ;
@@ -443,7 +445,9 @@ Le script vérifie :
 27. Le cours Java affiche 11 leçons dans le parcours POO · Java et 7 dans TPs · Java (vue d'ensemble puis TP1 à TP6) ; l'examen blanc et la révision tirent les questions des deux parcours, les panneaux « Rappel du cours » et « Énoncé du TP » s'ouvrent sur les exercices de saisie et de blocs.
 28. Le cours Machine Learning affiche 10 leçons dans le parcours ML · ECE Lyon ; l'examen blanc et la révision ne tirent que ses questions.
 29. Les panneaux « Carte mémo » s'ouvrent sur les exercices de saisie et de blocs du cours Machine Learning ; les QCM n'en affichent pas, et le script CQL/MQL n'apparaît pas dans ce cours.
-30. La carte mémo du projet résume le cycle en cinq étapes ; le cours détaillé peut en mentionner huit, sans que les exercices ne se contredisent.
+30. La carte mémo du projet résume le cycle en cinq étapes et les métriques imposées par sujet ; le cours détaillé peut en mentionner huit, sans que les exercices ne se contredisent.
+31. Le cours NoSQL affiche le parcours EcoTrack · Révision avec 2 leçons ; les cartes mémo Redis et Cassandra s'ouvrent sur les exercices de blocs, et l'examen blanc comme la révision tirent aussi ces questions.
+32. Les leçons MongoDB de cours affichent une carte mémo sur les exercices de saisie et de blocs ; la leçon 20 commence par la question sur `$sum: 1`.
 
 ## 12. Skills du projet
 
@@ -486,6 +490,7 @@ Charger un skill avec l'outil `skill` ou en le mentionnant `@skill-id`. Ne pas c
 - **Skip** : en leçon, une question passée compte 0 et part dans la révision, mais ne retire pas de cœur. En examen, elle compte comme une erreur.
 - **Modes convertis** : les questions des leçons en format 100 % écrit / 100 % blocs sont générées au runtime par `fmtEx` (QCM vers saisie ou mots, commandes vers l'autre format). L'examen et la révision ne sont pas convertis. Le contenu dérivé n'est pas contrôlé par `verify.mjs`, qui ne lit que `L`.
 - **Cours sans leçons** : `hasLessons()` décide de la disponibilité. Ne pas rendre un cours vide sélectionnable ; le sélecteur affiche « Bientôt » et un état désactivé. Les trois cours actuels ont du contenu.
+- **Révision EcoTrack** : le parcours `ecotrack` adapte les questions du support EcoTrack Academy au format Poulpo. Les associations et les choix multiples d'origine deviennent des QCM ; l'ordre des relevés utilise les blocs. C'est un parcours de révision, pas un cours séparé.
 - **Carte mémo ML** : `CARTE_ML.pdf` résume le cycle en cinq étapes, tandis que la séance 1 en détaille huit. Les exercices suivent la carte mémo et les séances 1 à 7 ; les fiches plus détaillées (ROC, moyennes macro/weighted, forêts, boosting) restent hors du parcours principal ou en culture générale.
 - **Numérotation** : `home()` calcule `pos` à partir des leçons du cours. Ne pas revenir à `k+1` avec l'index global, sinon Java commencerait au numéro 27.
 - **Record d'examen** : `P.best` reste global à l'application, même si l'examen ne tire que des questions du cours sélectionné.
