@@ -101,7 +101,7 @@ check("Données : chargement de SP", () => {
   if (!Array.isArray(SP)) fail("SP doit être un tableau");
 });
 
-const stats = { lessons: 0, exercises: 0, qcm: 0, text: 0, blocks: 0, course: 0, qcmAnswers: {} };
+const stats = { lessons: 0, exercises: 0, qcm: 0, multi: 0, exams: 0, text: 0, blocks: 0, course: 0, qcmAnswers: {} };
 const ids = new Set();
 const qcmLengthWarnings = [];
 
@@ -115,6 +115,10 @@ if (Array.isArray(L)) {
       if (!Array.isArray(lesson.ex) || lesson.ex.length === 0) {
         fail(`${where} (${lesson.n}) : aucun exercice`);
       }
+      if (lesson.exam != null && lesson.exam !== 1) {
+        fail(`${where} (${lesson.n}) : exam doit valoir 1`);
+      }
+      if (lesson.exam === 1) stats.exams++;
       const needsPanel = lesson.ex.some((exercise) => exercise.t != null || exercise.b != null);
       if (needsPanel && (!Array.isArray(SP) || SP[lessonIndex] == null)) {
         fail(`${where} (${lesson.n}) : un exercice de saisie ou de blocs exige un énoncé SP`);
@@ -150,22 +154,37 @@ if (Array.isArray(L)) {
 
         if (exercise.o != null) {
           stats.qcm++;
-          if (!Array.isArray(exercise.o) || exercise.o.length < 2 || exercise.o.length > 4) {
-            fail(`${at} : un QCM doit avoir 2 à 4 options`);
+          const isMulti = Array.isArray(exercise.a);
+          const maxOptions = isMulti ? 6 : 4;
+          if (!Array.isArray(exercise.o) || exercise.o.length < 2 || exercise.o.length > maxOptions) {
+            fail(`${at} : un QCM doit avoir 2 à ${maxOptions} options`);
           }
           exercise.o.forEach((option, index) => {
             if (typeof option !== "string" || !option.trim()) fail(`${at} : option ${index} vide`);
           });
-          if (!Number.isInteger(exercise.a) || exercise.a < 0 || exercise.a >= exercise.o.length) {
-            fail(`${at} : index de réponse a invalide (${exercise.a})`);
-          }
-          stats.qcmAnswers[exercise.a] = (stats.qcmAnswers[exercise.a] || 0) + 1;
+          if (isMulti) {
+            stats.multi++;
+            if (exercise.a.length < 2) fail(`${at} : un QCM multiple doit avoir au moins 2 bonnes réponses`);
+            const answers = new Set();
+            exercise.a.forEach((answer, index) => {
+              if (!Number.isInteger(answer) || answer < 0 || answer >= exercise.o.length) {
+                fail(`${at} : index de réponse a[${index}] invalide (${answer})`);
+              }
+              if (answers.has(answer)) fail(`${at} : index de réponse a[${index}] dupliqué`);
+              answers.add(answer);
+            });
+          } else {
+            if (!Number.isInteger(exercise.a) || exercise.a < 0 || exercise.a >= exercise.o.length) {
+              fail(`${at} : index de réponse a invalide (${exercise.a})`);
+            }
+            stats.qcmAnswers[exercise.a] = (stats.qcmAnswers[exercise.a] || 0) + 1;
 
-          const lengths = exercise.o.map((option) => option.length);
-          const longestOther = Math.max(...lengths.filter((_, index) => index !== exercise.a));
-          const gap = lengths[exercise.a] - longestOther;
-          if (gap >= 10) {
-            qcmLengthWarnings.push(`${id} (leçon ${lessonIndex}) : + ${gap} caractères`);
+            const lengths = exercise.o.map((option) => option.length);
+            const longestOther = Math.max(...lengths.filter((_, index) => index !== exercise.a));
+            const gap = lengths[exercise.a] - longestOther;
+            if (gap >= 10) {
+              qcmLengthWarnings.push(`${id} (leçon ${lessonIndex}) : + ${gap} caractères`);
+            }
           }
         }
 
@@ -204,6 +223,17 @@ if (Array.isArray(L)) {
 check("Runtime : schéma d'identifiants", () => {
   if (!script.includes('e.id=i+"-"+k')) fail("attribution e.id=i+\"-\"+k introuvable");
   if (!script.includes("parseInt(ex.id)")) fail("spCard ne dérive plus la leçon depuis ex.id");
+});
+
+check("Runtime : QCM à réponses multiples", () => {
+  if (!script.includes("Array.isArray(ex.a)")) fail("détection des QCM à réponses multiples introuvable");
+  if (!script.includes("msel")) fail("état msel des réponses multiples introuvable");
+});
+
+check("Runtime : module d'examen noté", () => {
+  if (!script.includes("scored:!!L[i].exam")) fail("mode noté du module d'examen introuvable");
+  if (!script.includes("S.scored")) fail("état scored du module d'examen introuvable");
+  if (!script.includes("note>=18")) fail("note sur 20 du module d'examen introuvable");
 });
 
 check("Runtime : clés de stockage", () => {
@@ -335,7 +365,7 @@ function report() {
     console.log(line);
     console.log(
       `  ${stats.lessons} leçons · ${stats.exercises} exercices · ` +
-        `${stats.qcm} QCM · ${stats.text} saisies · ${stats.blocks} blocs · ${stats.course} questions de cours`,
+        `${stats.qcm} QCM (dont ${stats.multi} à réponses multiples) · ${stats.text} saisies · ${stats.blocks} blocs · ${stats.course} questions de cours · ${stats.exams} module(s) d’examen`,
     );
     console.log(`  réponses QCM par position : ${JSON.stringify(stats.qcmAnswers)}`);
   }

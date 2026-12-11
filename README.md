@@ -1,6 +1,6 @@
 # Poulpo
 
-Poulpo est une application web pour réviser le TP3 Cassandra (EcoTrack), le cours 4 sur le modèle document, le TP4 MongoDB, la POO Java, la révision EcoTrack (Redis et Cassandra) et le Machine Learning, dans une interface façon Duolingo. Elle s'organise en cours : NoSQL, Java et Machine Learning. Un sélecteur en haut de l'accueil permet de changer de cours.
+Poulpo est une application web pour réviser le TP3 Cassandra (EcoTrack), le cours 2 sur le modèle clé-valeur et le TDTP2 Redis, le cours 4 sur le modèle document et le TP4 MongoDB, le cours 5 sur le modèle graphe et le TP5 Neo4j, la POO Java, la révision EcoTrack (Redis et Cassandra) et le Machine Learning, dans une interface façon Duolingo. Elle s'organise en cours : NoSQL, Java et Machine Learning. Un sélecteur en haut de l'accueil permet de changer de cours.
 
 L'application est en ligne sur [poulpo.vercel.app](https://poulpo.vercel.app).
 
@@ -8,17 +8,21 @@ Tout tient dans un seul fichier : `index.html`. Pas de build, pas de dépendance
 
 ## Contenu
 
-- **56 leçons** : 13 pour le TP3 Cassandra (étapes du TP, théorie, commandes du cours), 13 pour le cours Documents et le TP4 MongoDB, 2 pour la révision EcoTrack (Redis et Cassandra), 11 pour le cours de POO Java, 7 pour les TP Java et 10 pour le Machine Learning.
-- **516 exercices** : 364 QCM (dont 127 questions de cours), 74 réponses à taper, 78 exercices de blocs.
-- **127 questions de cours ajoutées** : elles passent en tête de chaque leçon, avant les exercices techniques. Une pastille `Nouveau` signale les leçons déjà validées qui ont reçu ces questions.
+- **72 leçons** : 13 pour le TP3 Cassandra (étapes du TP, théorie, commandes du cours), 13 pour le cours Documents et le TP4 MongoDB, 7 pour le cours Graphe et le TP5 Neo4j, 8 pour le cours Redis et le TDTP2, 2 pour la révision EcoTrack (Redis et Cassandra), 11 pour le cours de POO Java, 1 pour l’examen de POO, 7 pour les TP Java et 10 pour le Machine Learning.
+- **TP3 Cassandra** : 11 modules techniques (Keyspace à Timestamps) avec 6 exercices chacun, dont 1 à saisir au clavier et 5 en blocs ; les 2 questions de cours de chaque module restent en tête, et les insertions répétées ont été retirées.
+- **740 exercices** : 485 QCM (dont 185 questions de cours), 94 réponses à taper, 161 exercices de blocs.
+- **185 questions de cours ajoutées** : elles passent en tête de chaque leçon, avant les exercices techniques. Une pastille `Nouveau` signale les leçons déjà validées qui ont reçu ces questions.
 - **Sélecteur de cours** : en haut de l'accueil, un bouton ouvre la liste des cours. Le cours actif est sélectionné, les cours sans contenu sont marqués « Bientôt ». L'accueil, l'examen et la révision se limitent au cours choisi.
-- **Six parcours** : Cassandra, Documents et EcoTrack · Révision dans le cours NoSQL, POO · Java et TPs · Java dans le cours Java, et ML · ECE Lyon dans le cours Machine Learning. Chaque parcours débloque ses leçons une à une, avec 5 cœurs par leçon.
+- **Neuf parcours** : Cassandra, Documents, Graphe, Redis et EcoTrack · Révision dans le cours NoSQL, POO · Java, TPs · Java et POO · Examen dans le cours Java, et ML · ECE Lyon dans le cours Machine Learning. Les parcours débloquent leurs leçons une à une, avec 5 cœurs par leçon ; POO · Examen est un module unique, accessible directement et noté sur 20.
+- **Graphe et Neo4j** : 7 leçons sur le modèle orienté graphe et le TP5. Elles couvrent les nœuds, arêtes, labels et propriétés, l’index-free adjacency, Cypher (`CREATE`, `MATCH`, `WHERE`, `RETURN`, `MERGE`, contraintes), la création des nœuds et des relations EcoTrack, les requêtes de lecture, les parcours d’exposition et de risque, puis la comparaison document / graphe. Les panneaux « Rappel du cours » et « Énoncé du TP » reprennent le schéma et les jeux de données du support ; les flashcards du cours 5 complètent les questions de cours.
+- **Redis et TDTP2** : 8 leçons sur le modèle clé-valeur et le TP2. Elles couvrent les types String, List, Set, ZSet et Hash, l’index manuel par ville et par capteur, l’expiration (`EXPIRE`, `TTL`, `PERSIST`, `EXPIREAT`), les commandes de la fiche utilisateur et Redis Cluster (16 384 hash slots, hachage, persistance).
 - **TPs Java** : un parcours dédié au fil rouge des TP1 à TP6 du parc d’ordinateurs. Chaque leçon reprend l’énoncé du TP dans un panneau « Énoncé du TP » et les exercices qui s’y rapportent : classe Computer, héritage, toString, collections et partitions, classe abstraite, interfaces.
 - **Machine Learning** : 10 leçons sur la carte de l’IA, les trois familles, le cycle d’un projet, la préparation, la régression, la classification, les arbres, K-Means, la validation croisée et le projet. Le contenu suit `CARTE_ML.pdf` et les séances S05R à S07R, en reprenant les bases des séances 1 à 4 (préparation, régression, classification) ; les notions retirées (ACP, score de silhouette, recherche d’hyperparamètres) ne sont pas exercées, et les forêts/boosting restent de la culture générale. La carte mémo du projet rappelle les métriques imposées : RMSE pour les prix, rappel pour la fraude, F1 pour la résiliation.
 - **Révision EcoTrack** : 2 leçons et 23 exercices dans le cours NoSQL, sur Redis (clé-valeur, TTL, types, index manuel, hash slots) et Cassandra (partition, clustering, RF, QUORUM, coordinateur, modélisation). Les questions sont adaptées du support de révision EcoTrack Academy.
+- **Examen de POO** : un parcours séparé du cours Java, avec un module de 20 questions sur les classes, les visibilités, l’abstraction, les interfaces, la surcharge et la redéfinition. Trois questions acceptent plusieurs réponses, cochées comme des cases à cocher ; la correction exige l’ensemble exact. À la fin, une note sur 20 ; aucun cœur n’est retiré et le module reste accessible directement.
 - **Mode libre** : débloque toutes les leçons, même celles situées après une leçon non validée. Le réglage est conservé dans le navigateur.
 - **Examen blanc** : 20 questions tirées au hasard dans le cours sélectionné, note sur 20 et record personnel.
-- **Modes 100 % écrit / 100 % blocs** : un format qui s'applique aux questions des 56 modules, sans créer une session unique. Chaque module garde son nombre de questions ; les QCM deviennent des réponses à taper ou des mots à ordonner, les commandes changent de format. Réglable depuis les paramètres. L'examen blanc et la révision restent en format normal.
+- **Modes 100 % écrit / 100 % blocs** : un format qui s'applique aux questions des 72 modules, sans créer une session unique. Chaque module garde son nombre de questions ; les QCM deviennent des réponses à taper ou des mots à ordonner, les commandes changent de format. Les QCM à réponses multiples restent des QCM. Réglable depuis les paramètres. L'examen blanc, la révision et le module POO · Examen restent en format normal.
 - **Sauter une question** : le bouton rouge SKIP, à droite du bouton principal, affiche la correction, donne 0 point, envoie la question dans la révision et ne retire pas de cœur.
 - **Révision des erreurs** : les questions ratées du cours sélectionné reviennent dans une session dédiée.
 - **Scripts CQL et MQL** : une fois un parcours terminé, l'application génère le script complet correspondant, prêt à copier.
@@ -96,7 +100,7 @@ Les références visuelles (`ressources/`) restent locales : elles sont ignorée
 
 ## Modèle de contenu
 
-Les leçons vivent dans le tableau `L` de `index.html`. Chaque leçon a un nom, une icône, une liste d'exercices et un énoncé optionnel (« Énoncé du TP » pour NoSQL et les TP Java, « Rappel du cours » pour le cours de POO Java, « Carte mémo » pour Machine Learning et le parcours EcoTrack · Révision). Le champ optionnel `c` la rattache à un parcours ; sans lui, elle appartient au parcours Cassandra. Les parcours sont déclarés dans `TR` avec leur cours parent (`co`), et les cours dans `COURSES`. Le cours NoSQL regroupe Cassandra, Documents et EcoTrack · Révision ; le cours Java porte les parcours POO · Java et TPs · Java ; le cours Machine Learning porte le parcours ML · ECE Lyon.
+Les leçons vivent dans le tableau `L` de `index.html`. Chaque leçon a un nom, une icône, une liste d'exercices et un énoncé optionnel (« Énoncé du TP » pour les TP NoSQL et Java, « Rappel du cours » pour les cours de POO Java, Graphe et Redis, « Carte mémo » pour Machine Learning et le parcours EcoTrack · Révision). Le champ optionnel `c` la rattache à un parcours ; sans lui, elle appartient au parcours Cassandra. Les parcours sont déclarés dans `TR` avec leur cours parent (`co`), et les cours dans `COURSES`. Le cours NoSQL regroupe Cassandra, Documents, Graphe, Redis et EcoTrack · Révision ; le cours Java porte les parcours POO · Java, TPs · Java et POO · Examen ; le cours Machine Learning porte le parcours ML · ECE Lyon.
 
 ```js
 {
@@ -118,6 +122,7 @@ Trois formes d'exercice, exclusives l'une de l'autre :
 | Champ | Type | Réponse attendue |
 | --- | --- | --- |
 | `o` + `a` | QCM | index de la bonne option dans `o` |
+| `o` + `a` tableau | QCM multiple | indices des bonnes options dans `o` |
 | `t` | texte ou tableau de textes | réponse tapée, comparée sans casse ni espaces |
 | `b` + `x` | blocs | suite ordonnée de `b`, avec `x` comme intrus |
 
@@ -154,8 +159,9 @@ Aucune variable d'environnement, aucun secret et aucune étape de build ne sont 
 
 ## Limites connues
 
-- Les anciens QCM du parcours Cassandra gardent leur réponse en position 0 (`a: 0`) ; les QCM ajoutés, côté Cassandra, Documents, Java et Machine Learning, varient les positions. Les options sont mélangées à l'affichage. Toutes les options d'un QCM sont calibrées pour que la bonne réponse ne soit pas repérable à sa longueur.
-- Le format 100 % écrit / 100 % blocs convertit les questions des leçons à la volée : un QCM devient une réponse à taper ou des mots à ordonner, une commande change de format. L'examen blanc et la révision restent en format normal.
+- Les anciens QCM du parcours Cassandra gardent leur réponse en position 0 (`a: 0`) ; les QCM ajoutés, côté Cassandra, Documents, Graphe, Redis, Java et Machine Learning, varient les positions. Les options sont mélangées à l'affichage. Toutes les options d'un QCM sont calibrées pour que la bonne réponse ne soit pas repérable à sa longueur.
+- Le format 100 % écrit / 100 % blocs convertit les questions des leçons à la volée : un QCM devient une réponse à taper ou des mots à ordonner, une commande change de format. Les QCM à réponses multiples font exception et restent des QCM, sans étiquette de format. L'examen blanc, la révision et le module POO · Examen restent en format normal.
+- Le module **POO · Examen** affiche une note sur 20 à la fin, sans cœurs et sans modifier le record de l'examen blanc. Il est marqué d'un badge « Examen » et vit dans son propre parcours.
 - Le mode libre débloque les leçons, pas les boutons « Mon script CQL/MQL », qui restent liés à la validation complète du parcours.
 - Le TP4 range les coordonnées GeoJSON en `[lat, lon]`, alors que le standard attend `[lon, lat]`. L'application suit l'ordre du TP et le rappelle dans les énoncés.
 - Les trois `INSERT` complets (stations, mesures, events) se reconstruisent par blocs et non en saisie libre : la comparaison de chaîne exacte est trop punitive sur des collections imbriquées. La saisie reste utilisée sur les `UPDATE`, `DELETE` et `SELECT`.

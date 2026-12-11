@@ -4,7 +4,7 @@ Consignes pour les agents de code qui travaillent sur ce dépôt. Lire ce fichie
 
 ## 1. Mission
 
-`index.html` est Poulpo, une application d'entraînement au TP3 Cassandra (EcoTrack), au cours 4 sur le modèle document, au TP4 MongoDB, à la POO Java et à ses TP1 à TP6, à la révision EcoTrack (Redis et Cassandra) et au cours Machine Learning. L'interface reprend les codes de Duolingo : parcours de leçons, cœurs, XP, série, examen blanc, correction immédiate. Un sélecteur de cours en haut de l'accueil permet de passer d'un cours à l'autre ; un cours sans leçons reste visible mais marqué « Bientôt ».
+`index.html` est Poulpo, une application d'entraînement au TP3 Cassandra (EcoTrack), au cours 2 sur le modèle clé-valeur et au TDTP2 Redis, au cours 4 sur le modèle document et au TP4 MongoDB, au cours 5 sur le modèle graphe et au TP5 Neo4j, à la POO Java et à ses TP1 à TP6, à la révision EcoTrack (Redis et Cassandra) et au cours Machine Learning. L'interface reprend les codes de Duolingo : parcours de leçons, cœurs, XP, série, examen blanc, correction immédiate. Un sélecteur de cours en haut de l'accueil permet de passer d'un cours à l'autre ; un cours sans leçons reste visible mais marqué « Bientôt ».
 
 Le public est francophone, principalement étudiant. Le ton est direct, encourageant, tutoyé. Le contenu technique doit rester exact : une requête CQL ou MQL fausse est un bug plus grave qu'un bouton mal aligné.
 
@@ -86,6 +86,7 @@ Il n'y a pas de modules : les fonctions sont globales et appelées par des attri
   n: "Nom affiché",        // requis, français
   ic: "database",          // requis, clé de l'objet D
   c: "mongo",              // optionnel : identifiant de parcours ; absent = cassandra
+  exam: 1,                 // optionnel : module d’examen noté sur 20, sans cœurs
   ex: [ /* exercices */ ], // requis, au moins un
   sp: "<b>Énoncé…</b>",    // ajouté au runtime depuis SP, pas dans L
   nv: 2                    // calculé au runtime depuis `co`/`cv`, pas dans L
@@ -94,9 +95,9 @@ Il n'y a pas de modules : les fonctions sont globales et appelées par des attri
 
 `nv` est la version de contenu de la leçon : `max(cv)` de ses questions de cours. Il sert à afficher la pastille `Nouveau` et ne se stocke pas dans `L`.
 
-Le champ `c` est un identifiant de parcours déclaré dans `TR`. Le cours parent est porté par `TR[i].co` : `nosql` pour `cassandra`, `mongo` et `ecotrack`, `java` pour `java` et `tps`, `ml` pour `ml`. Une leçon sans `c` appartient au parcours `cassandra`.
+Le champ `c` est un identifiant de parcours déclaré dans `TR`. Le cours parent est porté par `TR[i].co` : `nosql` pour `cassandra`, `mongo`, `graphe`, `redis` et `ecotrack`, `java` pour `java`, `tps` et `javaexam`, `ml` pour `ml`. Une leçon sans `c` appartient au parcours `cassandra`. Le parcours `javaexam` porte `tag: "Examen"` et un badge dans l’en-tête ; son unique leçon porte `exam: 1`.
 
-`sp` est un fragment HTML affiché dans un panneau repliable au-dessus de l'exercice. Il est défini dans le tableau `SP`, à la même position que la leçon. Chaque leçon qui contient un exercice de blocs ou de saisie doit avoir un énoncé : il porte les colonnes, les types et les valeurs que la question ne répète pas. Le panneau s'intitule « Énoncé du TP » pour NoSQL et le parcours `tps`, « Rappel du cours » pour les leçons `java` et « Carte mémo » pour Machine Learning et le parcours `ecotrack` (`spCard`).
+`sp` est un fragment HTML affiché dans un panneau repliable au-dessus de l'exercice. Il est défini dans le tableau `SP`, à la même position que la leçon. Chaque leçon qui contient un exercice de blocs ou de saisie doit avoir un énoncé : il porte les colonnes, les types et les valeurs que la question ne répète pas. Le panneau s'intitule « Énoncé du TP » pour les TP NoSQL et le parcours `tps`, « Rappel du cours » pour les cours `java`, `graphe` et `redis` (hors leçons TP5 et TP2) et « Carte mémo » pour Machine Learning et le parcours `ecotrack` (`spCard`).
 
 ### 5.2 Exercice
 
@@ -115,12 +116,14 @@ Une seule forme de réponse par exercice :
 | Forme | Champs | Vérification |
 | --- | --- | --- |
 | QCM | `o` (tableau de 2 à 4 chaînes), `a` (index 0-based) | `S.sel == ex.a` |
+| QCM multiple | `o` (tableau de 2 à 6 chaînes), `a` (tableau de 2 indices ou plus) | `S.msel` mappé par `S.ord`, comparé à `ex.a` |
 | Saisie | `t` (chaîne ou tableau de variantes acceptées) | comparaison normalisée |
 | Blocs | `b` (tableau ordonné), `x` (intrus optionnels) | concaténation exacte |
 
 Règles de contenu :
 
 - **QCM** : varier la position de la bonne réponse. Les anciens QCM du parcours Cassandra gardent `a: 0` et les options sont mélangées au rendu ; les QCM ajoutés varient les positions. Ne pas ajouter un nouveau QCM avec la réponse toujours en premier.
+- **QCM multiple** : `a` est un tableau d’au moins deux indices. Il sert aux questions « Choisis toutes les bonnes réponses » ; la correction exige l’ensemble exact, sans tolérance pour une bonne réponse oubliée. Ne pas dépasser 6 options. En mode 100 % écrit ou 100 % blocs, un QCM multiple reste un QCM et n’affiche pas l’étiquette de format.
 - **Longueur des options** : équilibrer les longueurs. Une bonne réponse nettement plus longue que les autres se devine sans lire la question. Garder l'explication détaillée dans `e`, pas dans l'option correcte. `scripts/verify.mjs` signale un écart de 10 caractères ou plus.
 - **Questions de cours** : ajouter `co: 1` et `cv: <version>`. `start()` les place en tête de la leçon, avant les exercices techniques. `cv` permet de re-signaler une leçon déjà vue sans décaler les identifiants.
 - **Saisie** : `t` accepte plusieurs orthographes si nécessaire (par exemple `43.30` et `43.3`). La comparaison `nz()` ignore la casse, les espaces, les guillemets typographiques et les points-virgules finaux. Pour une clause `WHERE … AND …`, l'ordre des deux conditions peut être inversé. Les QCM convertis en saisie passent par `nzLoose()`, qui ignore aussi les accents et la ponctuation de phrase.
@@ -146,6 +149,7 @@ Conséquences :
 - `L` est découpé en parcours : `cassandra` (défaut), `mongo` (`c: "mongo"`), `ecotrack` (`c: "ecotrack"`), `java` (`c: "java"`), `tps` (`c: "tps"`) et `ml` (`c: "ml"`), rattachés à leurs cours. Le déblocage est calculé par parcours, mais les identifiants restent globaux.
 - Les numéros affichés dans le parcours (`1.`, `2.`…) sont relatifs au cours sélectionné ; ils ne doivent pas être confondus avec l'index global d'une leçon.
 - Si une insertion au milieu est indispensable : incrémenter `VERSION`, prévoir une migration de `P.done` et `P.wr`, ou assumer une remise à zéro. Documenter le choix. Exemple : la v28 a créé le parcours `tps`, déplacé des exercices de TP hors des leçons `java` et remappé `P.wr` une seule fois avec `remapWr`, gardé par `P.mig`. Les nouvelles leçons sont ajoutées à la fin de `L`, jamais au milieu.
+- La v37 a réécrit les exercices TP des leçons 0 à 10 : 6 exercices par module (1 saisie, 5 blocs), sans les insertions répétées ; les questions de cours sont inchangées. Les identifiants de ces leçons ont changé, donc `P.mig` passe à 37 et `wrCass` retire de `P.wr` les erreurs des leçons 0 à 10, y compris à l'import d'un code `PLP1` et à la fusion cloud.
 
 ### 5.4 Énoncés du TP (`SP`)
 
@@ -162,17 +166,21 @@ Toute leçon ajoutée doit avoir une entrée `SP` au même index, même si elle 
 `COURSES` décrit ce que le sélecteur affiche : identifiant stable, nom, description, icône de `D` et dégradé de la vignette.
 
 ```js
-{k:"nosql",n:"NoSQL",d:"Cassandra, MongoDB et la révision EcoTrack, leçon par leçon.",ic:"database",bg:"linear-gradient(135deg,#1cb0f6,#0b86c9)"}
+{k:"nosql",n:"NoSQL",d:"Cassandra, MongoDB, Redis, Neo4j et la révision EcoTrack, leçon par leçon.",ic:"database",bg:"linear-gradient(135deg,#1cb0f6,#0b86c9)"}
 ```
 
 `TR` relie un parcours à son cours parent :
 
 ```js
 {k:"cassandra",n:"Cassandra · TP3",co:"nosql"},
+{k:"mongo",n:"Documents · MongoDB",co:"nosql"},
+{k:"graphe",n:"Graphe · Neo4j",co:"nosql"},
+{k:"redis",n:"Redis · Cours 2",co:"nosql"},
 {k:"ecotrack",n:"EcoTrack · Révision",co:"nosql"},
-{k:"ml",n:"ML · ECE Lyon",co:"ml"},
 {k:"java",n:"POO · Java",co:"java"},
-{k:"tps",n:"TPs · Java",co:"java"}
+{k:"tps",n:"TPs · Java",co:"java"},
+{k:"javaexam",n:"POO · Examen",co:"java",tag:"Examen"},
+{k:"ml",n:"ML · ECE Lyon",co:"ml"}
 ```
 
 Fonctions utiles :
@@ -213,13 +221,14 @@ P = { done: [], xp: 0, streak: 0, last: "", best: 0, wr: {}, seen: {} }
 
 ### 6.2 État de session `S`
 
-`S` décrit la session en cours : `li` (leçon), `exam`, `rev`, `fmt`, `ex`, `q`, `pos`, `hearts`, `xp`, `ok`, `total`, `sel`, `placed`, `bank`, `st`, `txt`, `hint`, `fresh`, `fbk`, `miss`, `spHide`, `fid`, `skipped`.
+`S` décrit la session en cours : `li` (leçon), `exam`, `scored`, `rev`, `fmt`, `ex`, `q`, `pos`, `hearts`, `xp`, `ok`, `total`, `sel`, `msel`, `placed`, `bank`, `st`, `txt`, `hint`, `fresh`, `fbk`, `miss`, `spHide`, `fid`, `skipped`.
 
 - `st` vaut `"ask"` ou `"done"`.
 - `placed` contient les identifiants de blocs placés, dans l'ordre.
 - `bank` est la liste mélangée `{t, id}` des blocs et intrus.
 - `fid` sert à restaurer le focus après un réordonnancement clavier.
-- `fmt` vaut `"t"` ou `"b"` quand une leçon est lancée en format converti ; l'examen et la révision restent en format normal.
+- `fmt` vaut `"t"` ou `"b"` quand une leçon est lancée en format converti ; l'examen, la révision et le module `exam: 1` restent en format normal.
+- `scored` vaut `true` pour une leçon `exam: 1` : la progression suit la position, aucun cœur n’est retiré et `finish()` affiche une note sur 20. `P.best` n’est pas modifié.
 - `skipped` indique que la question a été passée : 0 point, sans retirer de cœur.
 
 Une leçon interrompue est conservée à part dès la première réponse, sélection ou brouillon : `saveSess()` écrit une copie compacte de `S` dans `cassduo_sess` après chaque rendu, à la fermeture de l'onglet et pendant la saisie. `readSess()` vérifie la version, la leçon, l'ordre des questions et les bornes avant toute restauration. `start(i)` reprend la session ; `start(i,1)` l'efface et recommence la leçon. `finish()` et `reset()` suppriment la session. Les examens et la révision ne sont pas repris.
@@ -230,7 +239,7 @@ Une leçon interrompue est conservée à part dès la première réponse, sélec
 | --- | --- | --- |
 | `cassduo` | locale | `P` sérialisé |
 | `cassduo_ui` | locale | `{ size: 90 \| 100 \| 115 \| 130, free: booléen, fmt: "" \| "t" \| "b", course: "nosql" \| "java" \| "ml" }` |
-| `cassduo_sess` | locale | session de leçon en cours : position, cœurs, XP, sélection, brouillon et blocs placés |
+| `cassduo_sess` | locale | session de leçon en cours : position, cœurs, XP, sélection simple ou multiple, brouillon et blocs placés |
 | `data/users/<id>/progress` | cloud | copie de `P` via `window.claude` |
 | `__t` | locale | test de disponibilité de `localStorage`, supprimé aussitôt |
 
@@ -244,7 +253,7 @@ Format : `PLP1.<base64url(JSON)>.<djb2(base64)>`. L'ancien préfixe `ECO1` reste
 { v: 1, d: "010…", x: 120, s: 3, l: "Mon Nov 08 2026", b: 16, w: [ "3-2" ], n: { "0": 2 }, m: 28 }
 ```
 
-`parseCode` vérifie le préfixe, la longueur, les types, les bornes et les identifiants d'exercice. `n` est optionnel, mais s'il est présent il doit être un objet de moins de 64 clés. `m` porte la version de migration des identifiants : un code antérieur à 28 voit ses erreurs remappées par `remapWr` avant la fusion. `mergeCode` fusionne sans régression : union des leçons validées, maximum pour l'XP et le record, maximum pour la série en cas de même date, union des erreurs, maximum pour `seen`.
+`parseCode` vérifie le préfixe, la longueur, les types, les bornes et les identifiants d'exercice. La chaîne `d` et l'objet `n` sont bornés par `L.length`, pour accepter les 72 leçons actuelles sans laisser passer une sauvegarde surdimensionnée. `n` est optionnel. `m` porte la version de migration des identifiants : un code antérieur à 28 voit ses erreurs remappées par `remapWr` avant la fusion. `mergeCode` fusionne sans régression : union des leçons validées, maximum pour l'XP et le record, maximum pour la série en cas de même date, union des erreurs, maximum pour `seen`.
 
 Le checksum djb2 détecte une corruption de copier-coller. **Ce n'est pas une sécurité.** Ne jamais s'en servir comme authentification.
 
@@ -333,7 +342,7 @@ Ne pas supposer que le cloud est disponible. Toute nouvelle fonctionnalité doit
 
 ### Corriger une réponse
 
-- **QCM** : modifier `a`, pas l'ordre des options, sauf si toutes les options doivent être réécrites. Si tu introduis un mélange des options à l'affichage, il faut remapper `a` après le mélange.
+- **QCM** : modifier `a`, pas l'ordre des options, sauf si toutes les options doivent être réécrites. Si tu introduis un mélange des options à l'affichage, il faut remapper `a` après le mélange. Pour un QCM multiple, maintenir `a` comme tableau d'indices, trié ou non, et adapter les options et les explications ensemble.
 - **Saisie** : ajouter une variante dans le tableau `t` plutôt que de relâcher la comparaison globale.
 - **Blocs** : corriger les jetons de `b` dans l'ordre exact de la requête ; garder `x` crédible.
 
@@ -380,7 +389,7 @@ L'application doit rester utilisable au clavier et sur mobile.
 Le modèle de menace est limité : application statique, pas de compte, pas de serveur applicatif.
 
 - Ne jamais injecter de HTML non échappé depuis une saisie utilisateur, un code importé ou une réponse de l'API cloud.
-- Le code `PLP1` (et l'ancien `ECO1`) est une donnée non fiable : il est parsé, borné et validé avant fusion. Ne pas retirer ces contrôles. Le champ `n` (`P.seen`) est borné à 64 clés et ses valeurs sont filtrées par `mergeSeen`.
+- Le code `PLP1` (et l'ancien `ECO1`) est une donnée non fiable : il est parsé, borné et validé avant fusion. Ne pas retirer ces contrôles. Le champ `n` (`P.seen`) est borné à `L.length` clés et ses valeurs sont filtrées par `mergeSeen`.
 - `cassduo_sess` est une donnée locale non fiable : `readSess()` vérifie la version, la leçon, l'ordre des questions, les bornes et les identifiants de blocs avant restauration.
 - Ne pas ajouter de secret, de clé API ou de token dans le fichier.
 - Ne pas ajouter de dépendance distante sans demande explicite.
@@ -400,7 +409,8 @@ Le script vérifie :
 - la présence du doctype, de `lang="fr"`, du viewport et de `#app` ;
 - la compilation du script inline ;
 - la structure de `L` : tableau non vide, exercices non vides, un seul type de réponse par exercice ;
-- les QCM : options non vides et index `a` dans les bornes ;
+- les QCM : options non vides et index `a` dans les bornes ; pour un QCM multiple, `a` est un tableau d’indices uniques, d’au moins deux réponses ;
+- les modules d’examen : si `exam` est présent, il vaut `1` ;
 - les saisies : variantes non vides ;
 - les blocs : `b` non vide, `x` valide, aucun jeton vide ;
 - les questions de cours : `co: 1`, QCM obligatoire, `cv` entier supérieur ou égal à 2 ;
@@ -442,12 +452,16 @@ Le script vérifie :
 24. Le manifeste, les icônes et `sw.js` se chargent sans 404 ; `navigator.serviceWorker.ready` passe.
 25. Après un premier chargement en `http(s)`, couper le réseau et recharger : l'application s'ouvre encore.
 26. Sur iPhone, Partager › « Sur l'écran d'accueil » installe l'icône et le lancement est en plein écran. Le stockage de l'app installée étant isolé de Safari, la progression se transfère avec un code `PLP1`.
-27. Le cours Java affiche 11 leçons dans le parcours POO · Java et 7 dans TPs · Java (vue d'ensemble puis TP1 à TP6) ; l'examen blanc et la révision tirent les questions des deux parcours, les panneaux « Rappel du cours » et « Énoncé du TP » s'ouvrent sur les exercices de saisie et de blocs.
+27. Le cours Java affiche 11 leçons dans le parcours POO · Java, 7 dans TPs · Java (vue d'ensemble puis TP1 à TP6) et 1 module dans POO · Examen, marqué « Examen » et accessible directement ; l'examen blanc et la révision tirent les questions des trois parcours, les panneaux « Rappel du cours » et « Énoncé du TP » s'ouvrent sur les exercices de saisie et de blocs.
 28. Le cours Machine Learning affiche 10 leçons dans le parcours ML · ECE Lyon ; l'examen blanc et la révision ne tirent que ses questions.
 29. Les panneaux « Carte mémo » s'ouvrent sur les exercices de saisie et de blocs du cours Machine Learning ; les QCM n'en affichent pas, et le script CQL/MQL n'apparaît pas dans ce cours.
 30. La carte mémo du projet résume le cycle en cinq étapes et les métriques imposées par sujet ; le cours détaillé peut en mentionner huit, sans que les exercices ne se contredisent.
 31. Le cours NoSQL affiche le parcours EcoTrack · Révision avec 2 leçons ; les cartes mémo Redis et Cassandra s'ouvrent sur les exercices de blocs, et l'examen blanc comme la révision tirent aussi ces questions.
 32. Les leçons MongoDB de cours affichent une carte mémo sur les exercices de saisie et de blocs ; la leçon 20 commence par la question sur `$sum: 1`.
+33. Le cours NoSQL affiche 7 leçons dans le parcours Graphe · Neo4j et 8 dans Redis · Cours 2. Les panneaux « Rappel du cours » s'ouvrent sur les leçons de cours et « Énoncé du TP » sur les leçons TP5 et TP2. L'examen blanc et la révision tirent aussi ces questions.
+34. Les requêtes Cypher des blocs se reconstruisent sans espace manquant : contraintes, `CREATE`, `MATCH … RETURN`, `WHERE`, parcours, `shortestPath` et `NOT EXISTS`. Les commandes Redis des blocs se reconstruisent avec leurs guillemets, et `TTL` affiche bien `-1` pour une clé permanente et `-2` pour une clé absente.
+35. Une question à réponses multiples coche et décoche plusieurs options, exige l’ensemble exact, liste toutes les bonnes réponses après erreur et restaure la sélection après un rechargement.
+36. Le module POO · Examen démarre sans cœurs, ignore le format 100 % écrit/blocs, affiche « Examen » dans l’en-tête, puis une note sur 20 et valide son parcours sans toucher au record de l’examen blanc.
 
 ## 12. Skills du projet
 
@@ -475,7 +489,7 @@ Charger un skill avec l'outil `skill` ou en le mentionnant `@skill-id`. Ne pas c
 
 ## 13. Pièges connus et dette
 
-- **QCM anciens** : les anciens QCM du parcours Cassandra ont `a: 0`. Les QCM ajoutés, côté Cassandra, Documents, Java et Machine Learning, varient les positions ; toutes les options sont mélangées au rendu.
+- **QCM Cassandra** : les 11 modules de TP utilisent désormais uniquement des blocs ou des saisies ; les leçons « Théorie du cours » et « Commandes du cours » gardent leurs QCM, dont les positions varient. Les QCM ajoutés côté Documents, Graphe, Redis, Java et Machine Learning varient aussi les positions ; toutes les options sont mélangées au rendu.
 - **XP d'examen** : `check()` incrémente `S.xp`, mais `finish()` ne l'ajoute pas à `P.xp` pour un examen. Le total permanent ne bouge donc pas pendant un examen blanc.
 - **`ans()` et les variantes** : pour une saisie, `ans()` renvoie la première variante acceptée. L'indice affiché prend les trois premiers mots de cette variante. Ordonner les variantes en conséquence.
 - **`nz()` supprime tous les espaces** : `SELECT*FROM` passerait la comparaison. C'est tolérant et volontaire ; ne pas s'appuyer dessus pour valider une syntaxe CQL.
@@ -488,13 +502,15 @@ Charger un skill avec l'outil `skill` ou en le mentionnant `@skill-id`. Ne pas c
 - **Pas de tests navigateur automatisés** : la vérification est statique plus une checklist manuelle.
 - **Mode libre** : il débloque les leçons, pas les boutons « Mon script CQL/MQL », qui restent liés à la validation complète du parcours.
 - **Skip** : en leçon, une question passée compte 0 et part dans la révision, mais ne retire pas de cœur. En examen, elle compte comme une erreur.
-- **Modes convertis** : les questions des leçons en format 100 % écrit / 100 % blocs sont générées au runtime par `fmtEx` (QCM vers saisie ou mots, commandes vers l'autre format). L'examen et la révision ne sont pas convertis. Le contenu dérivé n'est pas contrôlé par `verify.mjs`, qui ne lit que `L`.
+- **Modes convertis** : les questions des leçons en format 100 % écrit / 100 % blocs sont générées au runtime par `fmtEx` (QCM vers saisie ou mots, commandes vers l'autre format). Les QCM à réponses multiples font exception : `fmtEx` les renvoie tels quels, sans étiquette de format, car une réponse écrite ne peut pas exprimer un ensemble de cases. L'examen et la révision ne sont pas convertis. Le contenu dérivé n'est pas contrôlé par `verify.mjs`, qui ne lit que `L`.
 - **Cours sans leçons** : `hasLessons()` décide de la disponibilité. Ne pas rendre un cours vide sélectionnable ; le sélecteur affiche « Bientôt » et un état désactivé. Les trois cours actuels ont du contenu.
 - **Révision EcoTrack** : le parcours `ecotrack` adapte les questions du support EcoTrack Academy au format Poulpo. Les associations et les choix multiples d'origine deviennent des QCM ; l'ordre des relevés utilise les blocs. C'est un parcours de révision, pas un cours séparé.
+- **Graphe et Redis** : les parcours `graphe` et `redis` ajoutent les cours 5 et 2 avec leurs TP. Ils sont placés après le parcours Documents et avant la révision EcoTrack dans `TR`, mais leurs leçons restent à la fin de `L` (index 56 à 70) pour ne pas décaler les identifiants existants. Les leçons de cours portent `co: 1` et `cv: 2` ; les TP5 et TP2 en contiennent aussi, affichées en tête de leçon. `courseLessons` parcourt les parcours dans l'ordre de `TR`, ce qui aligne la numérotation affichée sur l'ordre des sections. 21 flashcards du cours 5 ont été ajoutées aux leçons Graphe (`cv: 3`), après dédoublonnage avec les questions existantes.
 - **Carte mémo ML** : `CARTE_ML.pdf` résume le cycle en cinq étapes, tandis que la séance 1 en détaille huit. Les exercices suivent la carte mémo et les séances 1 à 7 ; les fiches plus détaillées (ROC, moyennes macro/weighted, forêts, boosting) restent hors du parcours principal ou en culture générale.
 - **Numérotation** : `home()` calcule `pos` à partir des leçons du cours. Ne pas revenir à `k+1` avec l'index global, sinon Java commencerait au numéro 27.
 - **Record d'examen** : `P.best` reste global à l'application, même si l'examen ne tire que des questions du cours sélectionné.
 - **Reprise de leçon** : une seule session est conservée, pour une leçon à la fois. Les examens et la révision ne sont pas repris. `readSess()` rejette une session dont la version, la leçon ou l'ordre des questions ne correspond plus au contenu actuel.
+- **Examen de POO** : le parcours `javaexam` ne contient qu'une leçon, donc elle est toujours débloquée. `S.scored` remplace les cœurs par une note sur 20 ; le module compte dans `P.done`, `courseDone("java")` et la révision, mais pas dans `P.best`.
 
 ## 14. Definition of done
 

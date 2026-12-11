@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Poulpo",
   "short_name": "Poulpo",
-  "description": "Entraînement au TP3 Cassandra, au cours Documents, au TP4 MongoDB, à la POO Java et au Machine Learning, façon Duolingo.",
+  "description": "Entraînement à Cassandra, MongoDB, Redis, Neo4j, à la POO Java et au Machine Learning, façon Duolingo.",
   "lang": "fr",
   "dir": "ltr",
   "start_url": "./",
