@@ -67,7 +67,7 @@ Le fichier suit cet ordre. Les repères sont des extraits de code, pas des numé
    - état persistant `P`, `save()`, `cloud()`, fusion de `P.seen` ; session de leçon en cours `saveSess()`, `readSess()`, `resumeSess()`, `dropSess()` ;
    - utilitaires : `esc`, `shuf`, `nz`, `nzLoose`, `ans`, `allDone`, `lc`, `lcourse`, `findCourse`, `courseLessons`, `hasLessons`, `courseTracks`, `courseDone`, `trackDone`, `nWrCourse`, `mergeSeen`, `fmtEx`, `setFmt`, `setFmtHome` ;
    - icônes SVG : objet `D`, fonction `I(name, size, filled)` ;
-   - vues : `home()`, `openCourses()`, `closeCourses()`, `chooseCourse()`, `show()`, `settings()`, `script(0|1)` ;
+   - vues : `home()`, `openCourses()`, `closeCourses()`, `chooseCourse()`, `examSetup()`, `show()`, `settings()`, `script(0|1)` ;
    - moteur d'exercice : `start`, `cur`, `exam`, `pick`, `check`, `skip`, `next`, `finish` ;
    - code de sauvegarde : `makeCode`, `parseCode`, `mergeCode` ;
    - énoncés de TP : `var SP=[…]` puis `L.forEach(…)` qui attache `l.sp` ;
@@ -110,6 +110,7 @@ Champs communs :
 | `id` | calculé | `lessonIndex-exerciseIndex`, ajouté au runtime |
 | `co` | non | `1` marque une question de cours, affichée avant les exercices techniques |
 | `cv` | non | version de contenu d'une question de cours, utilisée par la pastille `Nouveau` |
+| `ctx` | non | `1` force l'affichage de l'énoncé, du rappel ou de la carte mémo pour un QCM qui en dépend |
 
 Une seule forme de réponse par exercice :
 
@@ -153,6 +154,9 @@ Conséquences :
 - La v38 a resserré toutes les leçons de contenu à 4 ou 5 exercices et le module d'examen à 10 (361 au total), en gardant les questions de cours et les commandes essentielles. Les identifiants ont changé dans presque toutes les leçons : `P.mig` passe à 38 et `P.wr` est vidé au démarrage, à l'import d'un code antérieur et à la fusion cloud. `P.done`, `P.xp`, `P.streak` et `P.seen` sont conservés.
 - La v39 restaure les 20 questions d'origine du module POO · Examen (371 au total). Les identifiants de la leçon 71 changent : `P.mig` passe à 39 et `remapWr71` décale les erreurs de cette leçon, au démarrage, à l'import d'un code v38 et à la fusion cloud.
 - La v40 supprime 16 doublons dans 13 leçons (355 au total), dont les quatre requêtes de TP4 · Requêtes déjà posées dans Opérateurs ; cette leçon ne garde qu'un exercice. `P.mig` passe à 40 et `wrV40` retire de `P.wr` les erreurs des leçons modifiées, au démarrage, à l'import d'un code v39 et à la fusion cloud.
+- La v42 ajoute les chapitres d'examen et les QCM contextuels (`ctx`), sans changer les identifiants.
+- La v43 fusionne le cours NoSQL en 21 modules (5 Cassandra, 6 MongoDB, 4 Graphe, 4 Redis, 2 EcoTrack) et passe à 50 leçons et 276 exercices. Les identifiants changent partout : `P.mig` passe à 43, `mapDone43` et `mapSeen43` remappent les leçons (une leçon fusionnée reste validée si une de ses anciennes leçons l'était), `P.wr` est vidé, et les codes antérieurs sont convertis à l'import et à la fusion cloud.
+- La v44 recale la pastille des interrupteurs et ajoute leur glissement, avec un retour à l'appui ; aucun identifiant ne change.
 
 ### 5.4 Énoncés du TP (`SP`)
 
@@ -195,6 +199,9 @@ Fonctions utiles :
 | `courseLessons(k)` | indices des leçons d'un cours |
 | `hasLessons(k)` | disponibilité : un cours vide reste désactivé dans le sélecteur |
 | `courseTracks(k)` | parcours affichés pour un cours ; un parcours synthétique est créé si le cours a des leçons mais aucune entrée `TR` |
+| `exOff(k, tk)` | vrai si le parcours `tk` est exclu de l'examen du cours `k` ; renvoie faux plutôt que d'exclure le dernier parcours actif |
+| `exTracks(k)` | parcours du cours `k` inclus dans l'examen blanc |
+| `trackQ(tk)` | nombre de questions d'un parcours, affiché dans le choix des chapitres |
 | `courseDone(k)` | toutes les leçons du cours sont validées |
 | `nWrCourse()` | erreurs à revoir dans le cours sélectionné |
 
@@ -241,7 +248,7 @@ Une leçon interrompue est conservée à part dès la première réponse, sélec
 | Clé | Portée | Contenu |
 | --- | --- | --- |
 | `cassduo` | locale | `P` sérialisé |
-| `cassduo_ui` | locale | `{ size: 90 \| 100 \| 115 \| 130, free: booléen, fmt: "" \| "t" \| "b", course: "nosql" \| "java" \| "ml" }` |
+| `cassduo_ui` | locale | `{ size: 90 \| 100 \| 115 \| 130, free: booléen, fmt: "" \| "t" \| "b", course: "nosql" \| "java" \| "ml", exam: { cours: [parcours exclus] } }` |
 | `cassduo_sess` | locale | session de leçon en cours : position, cœurs, XP, sélection simple ou multiple, brouillon et blocs placés |
 | `data/users/<id>/progress` | cloud | copie de `P` via `window.claude` |
 | `__t` | locale | test de disponibilité de `localStorage`, supprimé aussitôt |
@@ -256,7 +263,7 @@ Format : `PLP1.<base64url(JSON)>.<djb2(base64)>`. L'ancien préfixe `ECO1` reste
 { v: 1, d: "010…", x: 120, s: 3, l: "Mon Nov 08 2026", b: 16, w: [ "3-2" ], n: { "0": 2 }, m: 28 }
 ```
 
-`parseCode` vérifie le préfixe, la longueur, les types, les bornes et les identifiants d'exercice. La chaîne `d` et l'objet `n` sont bornés par `L.length`, pour accepter les 72 leçons actuelles sans laisser passer une sauvegarde surdimensionnée. `n` est optionnel. `m` porte la version de migration des identifiants : un code antérieur à 28 voit ses erreurs remappées par `remapWr` avant la fusion. `mergeCode` fusionne sans régression : union des leçons validées, maximum pour l'XP et le record, maximum pour la série en cas de même date, union des erreurs, maximum pour `seen`.
+`parseCode` vérifie le préfixe, la longueur, les types, les bornes et les identifiants d'exercice. La chaîne `d` et l'objet `n` sont bornés par `L.length` (ou par 72 pour un code antérieur à la v43), pour accepter les sauvegardes existantes sans laisser passer une sauvegarde surdimensionnée. `n` est optionnel. `m` porte la version de migration des identifiants : un code antérieur à 28 voit ses erreurs remappées par `remapWr` avant la fusion. `mergeCode` fusionne sans régression : union des leçons validées, maximum pour l'XP et le record, maximum pour la série en cas de même date, union des erreurs, maximum pour `seen`.
 
 Le checksum djb2 détecte une corruption de copier-coller. **Ce n'est pas une sécurité.** Ne jamais s'en servir comme authentification.
 
@@ -342,6 +349,14 @@ Ne pas supposer que le cloud est disponible. Toute nouvelle fonctionnalité doit
 5. Vérifier que le déblocage séquentiel fonctionne (`home()` verrouille tant que la précédente n'est pas validée).
 6. Mettre à jour les compteurs du README si le nombre de leçons ou d'exercices change.
 7. Lancer `node scripts/verify.mjs`.
+
+### Choisir les chapitres de l'examen
+
+1. Ouvrir « Chapitres de l'examen » sous le bouton « Examen blanc » de l'accueil.
+2. Chaque parcours du cours est un interrupteur ; au moins un doit rester inclus (le dernier interrupteur actif est désactivé).
+3. Le choix est enregistré par cours dans `UI.exam` : `{ "java": ["tps"] }` exclut les TP Java.
+4. L'examen blanc et le bouton « Lancer l'examen » de cet écran tirent jusqu'à 20 questions dans les seuls parcours inclus ; la révision des erreurs garde tout le cours.
+5. Tester le retour à l'accueil, le rechargement et le changement de cours.
 
 ### Corriger une réponse
 
@@ -439,7 +454,7 @@ Le script vérifie :
 8. Le code `PLP1` se génère, se copie et s'importe dans un autre profil de navigateur ; un ancien code `ECO1` s'importe encore.
 9. L'examen blanc tire 20 questions et affiche une note sur 20.
 10. La révision des erreurs ne contient que les exercices ratés.
-11. Chaque script (CQL, MQL) est complet une fois son parcours validé.
+11. Chaque script (CQL, MQL) reprend les commandes des modules du parcours une fois celui-ci validé.
 12. Le thème sombre et le thème clair sont lisibles.
 13. La taille de texte 130 % ne casse pas la mise en page.
 14. À 320 px, aucun débordement horizontal.
@@ -457,14 +472,17 @@ Le script vérifie :
 26. Sur iPhone, Partager › « Sur l'écran d'accueil » installe l'icône et le lancement est en plein écran. Le stockage de l'app installée étant isolé de Safari, la progression se transfère avec un code `PLP1`.
 27. Le cours Java affiche 11 leçons dans le parcours POO · Java, 7 dans TPs · Java (vue d'ensemble puis TP1 à TP6) et 1 module dans POO · Examen, marqué « Examen » et accessible directement ; l'examen blanc et la révision tirent les questions des trois parcours, les panneaux « Rappel du cours » et « Énoncé du TP » s'ouvrent sur les exercices de saisie et de blocs.
 28. Le cours Machine Learning affiche 10 leçons dans le parcours ML · ECE Lyon ; l'examen blanc et la révision ne tirent que ses questions.
-29. Les panneaux « Carte mémo » s'ouvrent sur les exercices de saisie et de blocs du cours Machine Learning ; les QCM n'en affichent pas, et le script CQL/MQL n'apparaît pas dans ce cours.
+29. Les panneaux « Carte mémo » s'ouvrent sur les exercices de saisie et de blocs du cours Machine Learning, ainsi que sur les QCM marqués `ctx` ; le script CQL/MQL n'apparaît pas dans ce cours.
 30. La carte mémo du projet résume le cycle en cinq étapes et les métriques imposées par sujet ; le cours détaillé peut en mentionner huit, sans que les exercices ne se contredisent.
 31. Le cours NoSQL affiche le parcours EcoTrack · Révision avec 2 leçons ; les cartes mémo Redis et Cassandra s'ouvrent sur les exercices de blocs, et l'examen blanc comme la révision tirent aussi ces questions.
-32. Les leçons MongoDB de cours affichent une carte mémo sur les exercices de saisie et de blocs ; la leçon 20 commence par la question sur le pipeline d’agrégation.
-33. Le cours NoSQL affiche 7 leçons dans le parcours Graphe · Neo4j et 8 dans Redis · Cours 2. Les panneaux « Rappel du cours » s'ouvrent sur les leçons de cours et « Énoncé du TP » sur les leçons TP5 et TP2. L'examen blanc et la révision tirent aussi ces questions.
+32. Les modules MongoDB de cours affichent une carte mémo sur les exercices de saisie et de blocs, notamment le module Mises à jour & agrégation.
+33. Le cours NoSQL affiche 4 modules dans le parcours Graphe · Neo4j et 4 dans Redis · Cours 2. Les panneaux « Rappel du cours » s'ouvrent sur les leçons de cours et « Énoncé du TP » sur les leçons TP5 et TP2. L'examen blanc et la révision tirent aussi ces questions.
 34. Les requêtes Cypher des blocs se reconstruisent sans espace manquant : contraintes, `CREATE`, `MATCH … RETURN`, `WHERE`, parcours, `shortestPath` et `NOT EXISTS`. Les commandes Redis des blocs se reconstruisent avec leurs guillemets, et `TTL` affiche bien `-1` pour une clé permanente et `-2` pour une clé absente.
 35. Une question à réponses multiples coche et décoche plusieurs options, exige l’ensemble exact, liste toutes les bonnes réponses après erreur et restaure la sélection après un rechargement.
 36. Le module POO · Examen démarre sans cœurs, ignore le format 100 % écrit/blocs, affiche « Examen » dans l’en-tête, puis une note sur 20 calculée sur les premières réponses (une question refaite après une erreur ne rapporte pas son point) et valide son parcours sans toucher au record de l’examen blanc.
+37. « Chapitres de l’examen » sous « Examen blanc » liste les parcours du cours. Exclure les TPs Java puis lancer l’examen ne tire aucune question de `tps` ; le choix survit au rechargement, reste propre au cours et ne modifie pas la révision des erreurs.
+38. Les QCM marqués `ctx` (TP1 à TP6, projet ML, TP5 Neo4j, TP2 Redis, révision Cassandra) affichent l'énoncé ou la carte mémo avant la correction, en format normal comme en 100 % écrit.
+39. Les interrupteurs du mode libre et des chapitres d'examen ont une pastille centrée dans la piste (3 px de marge à gauche comme à droite), glissent en 200 ms, se réduisent à l'appui et restent instantanés sous `prefers-reduced-motion`.
 
 ## 12. Skills du projet
 
@@ -492,8 +510,8 @@ Charger un skill avec l'outil `skill` ou en le mentionnant `@skill-id`. Ne pas c
 
 ## 13. Pièges connus et dette
 
-- **QCM Cassandra** : les 11 modules de TP utilisent désormais uniquement des blocs ou des saisies ; les leçons « Théorie du cours » et « Commandes du cours » gardent leurs QCM, dont les positions varient. Les QCM ajoutés côté Documents, Graphe, Redis, Java et Machine Learning varient aussi les positions ; toutes les options sont mélangées au rendu.
-- **Contenu resserré (v38)** : la plupart des leçons de contenu font 4 ou 5 exercices ; certaines descendent plus bas après suppression des doublons (TP4 · Requêtes : 1). Le module POO · Examen garde ses 20 questions depuis la v39. Ne pas réintroduire les variantes retirées sans raison : une question par notion suffit pour une révision de partiel. Une leçon doit conserver au moins une question de cours et un exercice technique quand la matière s’y prête.
+- **QCM Cassandra** : les modules Cassandra mêlent QCM de cours, saisies et blocs, et les positions des bonnes réponses varient. Les QCM ajoutés côté Documents, Graphe, Redis, Java et Machine Learning varient aussi les positions ; toutes les options sont mélangées au rendu.
+- **Contenu resserré (v43)** : le cours NoSQL compte 21 modules (5 Cassandra, 6 MongoDB, 4 Graphe, 4 Redis, 2 EcoTrack), avec 4 à 7 exercices par module. Le module POO · Examen garde ses 20 questions. Ne pas réintroduire les variantes retirées sans raison : une question par notion suffit pour une révision de partiel.
 - **XP d'examen** : `check()` incrémente `S.xp`, mais `finish()` ne l'ajoute pas à `P.xp` pour un examen. Le total permanent ne bouge donc pas pendant un examen blanc.
 - **`ans()` et les variantes** : pour une saisie, `ans()` renvoie la première variante acceptée. L'indice affiché prend les trois premiers mots de cette variante. Ordonner les variantes en conséquence.
 - **`nz()` supprime tous les espaces** : `SELECT*FROM` passerait la comparaison. C'est tolérant et volontaire ; ne pas s'appuyer dessus pour valider une syntaxe CQL.
@@ -506,10 +524,13 @@ Charger un skill avec l'outil `skill` ou en le mentionnant `@skill-id`. Ne pas c
 - **Pas de tests navigateur automatisés** : la vérification est statique plus une checklist manuelle.
 - **Mode libre** : il débloque les leçons, pas les boutons « Mon script CQL/MQL », qui restent liés à la validation complète du parcours.
 - **Skip** : en leçon, une question passée compte 0 et part dans la révision, mais ne retire pas de cœur. En examen, elle compte comme une erreur.
+- **QCM contextuels** : un QCM dont la réponse dépend de l'énoncé du TP, du diagramme ou de la carte mémo porte `ctx: 1`. Sans ce champ, `spCard` masque le panneau pour tous les QCM. `fmtEx` conserve l'affichage en 100 % écrit.
+- **Chapitres de l'examen** : `UI.exam` stocke, par cours, les parcours exclus de l'examen blanc. Le dernier parcours actif ne peut pas être exclu et `exOff` retombe sur « inclus » si toutes les entrées sont absentes. La révision des erreurs n'est pas filtrée. Le record `P.best` reste global.
+- **Interrupteurs animés** : `setFree`, `toggleExamTrack` et `examAllTracks` modifient `aria-checked` et le résumé via `syncExamSetup()` sans reconstruire la vue. Un `settings()` ou `examSetup()` complet remplacerait le nœud : la transition ne jouerait pas et le focus serait perdu.
 - **Modes convertis** : les questions des leçons en format 100 % écrit / 100 % blocs sont générées au runtime par `fmtEx` (QCM vers saisie ou mots, commandes vers l'autre format). Les QCM à réponses multiples font exception : `fmtEx` les renvoie tels quels, sans étiquette de format, car une réponse écrite ne peut pas exprimer un ensemble de cases. L'examen et la révision ne sont pas convertis. Le contenu dérivé n'est pas contrôlé par `verify.mjs`, qui ne lit que `L`.
 - **Cours sans leçons** : `hasLessons()` décide de la disponibilité. Ne pas rendre un cours vide sélectionnable ; le sélecteur affiche « Bientôt » et un état désactivé. Les trois cours actuels ont du contenu.
 - **Révision EcoTrack** : le parcours `ecotrack` adapte les questions du support EcoTrack Academy au format Poulpo. Les associations et les choix multiples d'origine deviennent des QCM ; l'ordre des relevés utilise les blocs. C'est un parcours de révision, pas un cours séparé.
-- **Graphe et Redis** : les parcours `graphe` et `redis` ajoutent les cours 5 et 2 avec leurs TP. Ils sont placés après le parcours Documents et avant la révision EcoTrack dans `TR`, mais leurs leçons restent à la fin de `L` (index 56 à 70) pour ne pas décaler les identifiants existants. Les leçons de cours portent `co: 1` et `cv: 2` ; les TP5 et TP2 en contiennent aussi, affichées en tête de leçon. `courseLessons` parcourt les parcours dans l'ordre de `TR`, ce qui aligne la numérotation affichée sur l'ordre des sections. 21 flashcards du cours 5 ont été ajoutées aux leçons Graphe (`cv: 3`), après dédoublonnage avec les questions existantes.
+- **Graphe et Redis** : les parcours `graphe` et `redis` ajoutent les cours 5 et 2 avec leurs TP. Depuis la v43, ils sont fusionnés en 4 modules chacun (Graphe aux index 41 à 44, Redis aux index 45 à 48). Les modules de cours portent `co: 1` et `cv: 2` ; les TP5 et TP2 en contiennent aussi, affichées en tête de module. `courseLessons` parcourt les parcours dans l'ordre de `TR`, ce qui aligne la numérotation affichée sur l'ordre des sections.
 - **Carte mémo ML** : `CARTE_ML.pdf` résume le cycle en cinq étapes, tandis que la séance 1 en détaille huit. Les exercices suivent la carte mémo et les séances 1 à 7 ; les fiches plus détaillées (ROC, moyennes macro/weighted, forêts, boosting) restent hors du parcours principal ou en culture générale.
 - **Numérotation** : `home()` calcule `pos` à partir des leçons du cours. Ne pas revenir à `k+1` avec l'index global, sinon Java commencerait au numéro 27.
 - **Record d'examen** : `P.best` reste global à l'application, même si l'examen ne tire que des questions du cours sélectionné.

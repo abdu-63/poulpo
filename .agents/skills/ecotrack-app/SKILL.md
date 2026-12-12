@@ -43,6 +43,9 @@ Poulpo, application d'entraînement au TP3 Cassandra (EcoTrack), au cours NoSQL,
 // QCM
 { q: "…", o: ["…", "…"], a: 0, e: "…" }
 
+// QCM qui dépend de l'énoncé du TP ou de la carte mémo
+{ q: "…", o: ["…", "…"], a: 0, e: "…", ctx: 1 }
+
 // Saisie, avec variantes acceptées
 { q: "…", t: ["…", "…"], e: "…" }
 
@@ -59,6 +62,7 @@ Une seule forme par exercice. `b` est ordonné et joint par des espaces. `x` est
 3. Pour une leçon : l'ajouter à la fin de `L` avec le bon parcours (`c`), puis ajouter `SP` au même index (`null` autorisé).
 4. Pour un cours : ajouter `COURSES`, le parcours dans `TR` et les leçons taguées ; il devient sélectionnable dès qu'il a des leçons.
 5. Écrire un `q` autosuffisant, un `e` factuel, varier la position de la bonne réponse et équilibrer la longueur des options : la bonne réponse ne doit pas être la plus longue.
+   - Un QCM qui cite le TP, un diagramme ou une métrique imposée porte `ctx: 1` : le panneau de l'énoncé ou de la carte mémo s'affiche aussi pour un QCM.
 6. Vérifier la réponse CQL, MQL, Java ou Python/scikit-learn à la main.
 7. Lancer `node scripts/verify.mjs`.
 8. Tester dans le navigateur : clair/sombre, 320 px, clavier, persistance, rechargement.
@@ -76,7 +80,7 @@ Le script contrôle la syntaxe du script inline, la structure de `L`, les types 
 
 - Les anciens QCM du parcours Cassandra gardent leur réponse en position 0 (`a: 0`). Varier les positions des nouveaux ou mélanger les options avec remappage de `a`.
 - Un cours vide ne doit pas devenir sélectionnable : `hasLessons()` pilote la disponibilité.
-- Depuis la v38, la plupart des leçons de contenu font 4 ou 5 exercices, certaines moins après suppression des doublons (355 au total) ; le module d'examen garde ses 20 questions. Pour ajouter une question, retirer une variante équivalente ou justifier l'allongement : la révision doit rester courte.
+- Depuis la v43, le cours NoSQL compte 21 modules (5 Cassandra, 6 MongoDB, 4 Graphe, 4 Redis, 2 EcoTrack) avec 4 à 7 exercices par module ; le total est de 276 exercices et le module d'examen garde ses 20 questions. Pour ajouter une question, retirer une variante équivalente ou justifier l'allongement : la révision doit rester courte.
 - Le cours Machine Learning suit `CARTE_ML.pdf` et les séances S05R à S07R ; les notions retirées (ACP, silhouette, recherche d'hyperparamètres) ne sont pas exercées, et les forêts/boosting restent de la culture générale.
 - L'XP d'un examen blanc n'est pas ajouté à `P.xp`.
 - `nz()` supprime tous les espaces : la comparaison est tolérante, pas un validateur CQL.
