@@ -150,6 +150,9 @@ Conséquences :
 - Les numéros affichés dans le parcours (`1.`, `2.`…) sont relatifs au cours sélectionné ; ils ne doivent pas être confondus avec l'index global d'une leçon.
 - Si une insertion au milieu est indispensable : incrémenter `VERSION`, prévoir une migration de `P.done` et `P.wr`, ou assumer une remise à zéro. Documenter le choix. Exemple : la v28 a créé le parcours `tps`, déplacé des exercices de TP hors des leçons `java` et remappé `P.wr` une seule fois avec `remapWr`, gardé par `P.mig`. Les nouvelles leçons sont ajoutées à la fin de `L`, jamais au milieu.
 - La v37 a réécrit les exercices TP des leçons 0 à 10 : 6 exercices par module (1 saisie, 5 blocs), sans les insertions répétées ; les questions de cours sont inchangées. Les identifiants de ces leçons ont changé, donc `P.mig` passe à 37 et `wrCass` retire de `P.wr` les erreurs des leçons 0 à 10, y compris à l'import d'un code `PLP1` et à la fusion cloud.
+- La v38 a resserré toutes les leçons de contenu à 4 ou 5 exercices et le module d'examen à 10 (361 au total), en gardant les questions de cours et les commandes essentielles. Les identifiants ont changé dans presque toutes les leçons : `P.mig` passe à 38 et `P.wr` est vidé au démarrage, à l'import d'un code antérieur et à la fusion cloud. `P.done`, `P.xp`, `P.streak` et `P.seen` sont conservés.
+- La v39 restaure les 20 questions d'origine du module POO · Examen (371 au total). Les identifiants de la leçon 71 changent : `P.mig` passe à 39 et `remapWr71` décale les erreurs de cette leçon, au démarrage, à l'import d'un code v38 et à la fusion cloud.
+- La v40 supprime 16 doublons dans 13 leçons (355 au total), dont les quatre requêtes de TP4 · Requêtes déjà posées dans Opérateurs ; cette leçon ne garde qu'un exercice. `P.mig` passe à 40 et `wrV40` retire de `P.wr` les erreurs des leçons modifiées, au démarrage, à l'import d'un code v39 et à la fusion cloud.
 
 ### 5.4 Énoncés du TP (`SP`)
 
@@ -228,7 +231,7 @@ P = { done: [], xp: 0, streak: 0, last: "", best: 0, wr: {}, seen: {} }
 - `bank` est la liste mélangée `{t, id}` des blocs et intrus.
 - `fid` sert à restaurer le focus après un réordonnancement clavier.
 - `fmt` vaut `"t"` ou `"b"` quand une leçon est lancée en format converti ; l'examen, la révision et le module `exam: 1` restent en format normal.
-- `scored` vaut `true` pour une leçon `exam: 1` : la progression suit la position, aucun cœur n’est retiré et `finish()` affiche une note sur 20. `P.best` n’est pas modifié.
+- `scored` vaut `true` pour une leçon `exam: 1` : la progression suit la position, aucun cœur n’est retiré et `finish()` affiche une note sur 20. La note ne compte que la première réponse à chaque question : une question remise après une erreur ne rapporte pas son point. `P.best` n’est pas modifié.
 - `skipped` indique que la question a été passée : 0 point, sans retirer de cœur.
 
 Une leçon interrompue est conservée à part dès la première réponse, sélection ou brouillon : `saveSess()` écrit une copie compacte de `S` dans `cassduo_sess` après chaque rendu, à la fermeture de l'onglet et pendant la saisie. `readSess()` vérifie la version, la leçon, l'ordre des questions et les bornes avant toute restauration. `start(i)` reprend la session ; `start(i,1)` l'efface et recommence la leçon. `finish()` et `reset()` suppriment la session. Les examens et la révision ne sont pas repris.
@@ -457,11 +460,11 @@ Le script vérifie :
 29. Les panneaux « Carte mémo » s'ouvrent sur les exercices de saisie et de blocs du cours Machine Learning ; les QCM n'en affichent pas, et le script CQL/MQL n'apparaît pas dans ce cours.
 30. La carte mémo du projet résume le cycle en cinq étapes et les métriques imposées par sujet ; le cours détaillé peut en mentionner huit, sans que les exercices ne se contredisent.
 31. Le cours NoSQL affiche le parcours EcoTrack · Révision avec 2 leçons ; les cartes mémo Redis et Cassandra s'ouvrent sur les exercices de blocs, et l'examen blanc comme la révision tirent aussi ces questions.
-32. Les leçons MongoDB de cours affichent une carte mémo sur les exercices de saisie et de blocs ; la leçon 20 commence par la question sur `$sum: 1`.
+32. Les leçons MongoDB de cours affichent une carte mémo sur les exercices de saisie et de blocs ; la leçon 20 commence par la question sur le pipeline d’agrégation.
 33. Le cours NoSQL affiche 7 leçons dans le parcours Graphe · Neo4j et 8 dans Redis · Cours 2. Les panneaux « Rappel du cours » s'ouvrent sur les leçons de cours et « Énoncé du TP » sur les leçons TP5 et TP2. L'examen blanc et la révision tirent aussi ces questions.
 34. Les requêtes Cypher des blocs se reconstruisent sans espace manquant : contraintes, `CREATE`, `MATCH … RETURN`, `WHERE`, parcours, `shortestPath` et `NOT EXISTS`. Les commandes Redis des blocs se reconstruisent avec leurs guillemets, et `TTL` affiche bien `-1` pour une clé permanente et `-2` pour une clé absente.
 35. Une question à réponses multiples coche et décoche plusieurs options, exige l’ensemble exact, liste toutes les bonnes réponses après erreur et restaure la sélection après un rechargement.
-36. Le module POO · Examen démarre sans cœurs, ignore le format 100 % écrit/blocs, affiche « Examen » dans l’en-tête, puis une note sur 20 et valide son parcours sans toucher au record de l’examen blanc.
+36. Le module POO · Examen démarre sans cœurs, ignore le format 100 % écrit/blocs, affiche « Examen » dans l’en-tête, puis une note sur 20 calculée sur les premières réponses (une question refaite après une erreur ne rapporte pas son point) et valide son parcours sans toucher au record de l’examen blanc.
 
 ## 12. Skills du projet
 
@@ -490,6 +493,7 @@ Charger un skill avec l'outil `skill` ou en le mentionnant `@skill-id`. Ne pas c
 ## 13. Pièges connus et dette
 
 - **QCM Cassandra** : les 11 modules de TP utilisent désormais uniquement des blocs ou des saisies ; les leçons « Théorie du cours » et « Commandes du cours » gardent leurs QCM, dont les positions varient. Les QCM ajoutés côté Documents, Graphe, Redis, Java et Machine Learning varient aussi les positions ; toutes les options sont mélangées au rendu.
+- **Contenu resserré (v38)** : la plupart des leçons de contenu font 4 ou 5 exercices ; certaines descendent plus bas après suppression des doublons (TP4 · Requêtes : 1). Le module POO · Examen garde ses 20 questions depuis la v39. Ne pas réintroduire les variantes retirées sans raison : une question par notion suffit pour une révision de partiel. Une leçon doit conserver au moins une question de cours et un exercice technique quand la matière s’y prête.
 - **XP d'examen** : `check()` incrémente `S.xp`, mais `finish()` ne l'ajoute pas à `P.xp` pour un examen. Le total permanent ne bouge donc pas pendant un examen blanc.
 - **`ans()` et les variantes** : pour une saisie, `ans()` renvoie la première variante acceptée. L'indice affiché prend les trois premiers mots de cette variante. Ordonner les variantes en conséquence.
 - **`nz()` supprime tous les espaces** : `SELECT*FROM` passerait la comparaison. C'est tolérant et volontaire ; ne pas s'appuyer dessus pour valider une syntaxe CQL.
@@ -510,7 +514,7 @@ Charger un skill avec l'outil `skill` ou en le mentionnant `@skill-id`. Ne pas c
 - **Numérotation** : `home()` calcule `pos` à partir des leçons du cours. Ne pas revenir à `k+1` avec l'index global, sinon Java commencerait au numéro 27.
 - **Record d'examen** : `P.best` reste global à l'application, même si l'examen ne tire que des questions du cours sélectionné.
 - **Reprise de leçon** : une seule session est conservée, pour une leçon à la fois. Les examens et la révision ne sont pas repris. `readSess()` rejette une session dont la version, la leçon ou l'ordre des questions ne correspond plus au contenu actuel.
-- **Examen de POO** : le parcours `javaexam` ne contient qu'une leçon, donc elle est toujours débloquée. `S.scored` remplace les cœurs par une note sur 20 ; le module compte dans `P.done`, `courseDone("java")` et la révision, mais pas dans `P.best`.
+- **Examen de POO** : le parcours `javaexam` ne contient qu'une leçon, donc elle est toujours débloquée. `S.scored` remplace les cœurs par une note sur 20 ; le module compte dans `P.done`, `courseDone("java")` et la révision, mais pas dans `P.best`. Les questions ratées sont rejouées jusqu'à la bonne réponse, mais `S.ok` ne compte que les premières réponses : une reprise ne rapporte pas de point.
 
 ## 14. Definition of done
 

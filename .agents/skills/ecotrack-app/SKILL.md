@@ -76,6 +76,7 @@ Le script contrôle la syntaxe du script inline, la structure de `L`, les types 
 
 - Les anciens QCM du parcours Cassandra gardent leur réponse en position 0 (`a: 0`). Varier les positions des nouveaux ou mélanger les options avec remappage de `a`.
 - Un cours vide ne doit pas devenir sélectionnable : `hasLessons()` pilote la disponibilité.
+- Depuis la v38, la plupart des leçons de contenu font 4 ou 5 exercices, certaines moins après suppression des doublons (355 au total) ; le module d'examen garde ses 20 questions. Pour ajouter une question, retirer une variante équivalente ou justifier l'allongement : la révision doit rester courte.
 - Le cours Machine Learning suit `CARTE_ML.pdf` et les séances S05R à S07R ; les notions retirées (ACP, silhouette, recherche d'hyperparamètres) ne sont pas exercées, et les forêts/boosting restent de la culture générale.
 - L'XP d'un examen blanc n'est pas ajouté à `P.xp`.
 - `nz()` supprime tous les espaces : la comparaison est tolérante, pas un validateur CQL.
