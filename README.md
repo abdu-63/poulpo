@@ -22,10 +22,10 @@ Tout tient dans un seul fichier : `index.html`. Pas de build, pas de dépendance
 - **Révision EcoTrack** : 2 leçons et 10 exercices dans le cours NoSQL, sur Redis (clé-valeur, TTL, types, index manuel, hash slots) et Cassandra (partition, clustering, RF, QUORUM, coordinateur, modélisation). Les questions sont adaptées du support de révision EcoTrack Academy.
 - **Examen de POO** : un parcours séparé du cours Java, avec un module de 20 questions sur les classes, les visibilités, l’abstraction, les interfaces, la surcharge et la redéfinition. Trois questions acceptent plusieurs réponses, cochées comme des cases à cocher ; la correction exige l’ensemble exact. À la fin, une note sur 20 qui ne compte que la première réponse à chaque question : une question remise après une erreur ne rapporte pas son point. Aucun cœur n’est retiré et le module reste accessible directement.
 - **Mode libre** : débloque toutes les leçons, même celles situées après une leçon non validée. Le réglage est conservé dans le navigateur.
-- **Examen blanc** : jusqu’à 20 questions tirées au hasard dans le cours sélectionné, note sur 20 et record personnel. Sous le bouton, « Chapitres de l’examen » permet d’exclure un parcours, par exemple les TPs Java ; le choix est conservé par cours et la révision des erreurs reste sur tout le cours.
+- **Examen blanc** : jusqu’à 20 questions tirées au hasard dans le cours sélectionné, note sur 20 et record personnel par cours. Le bouton est fusionné avec « Réviser » quand des erreurs attendent : la partie droite lance la révision, la partie gauche l’examen. Sous le bouton, « Chapitres de l’examen » permet d’exclure un parcours, par exemple les TPs Java ; le choix est conservé par cours.
 - **Modes 100 % écrit / 100 % blocs** : un format qui s'applique aux questions des 50 modules, sans créer une session unique. Chaque module garde son nombre de questions ; les QCM deviennent des réponses à taper ou des mots à ordonner, les commandes changent de format. Les QCM à réponses multiples restent des QCM. Réglable depuis les paramètres. L'examen blanc, la révision et le module POO · Examen restent en format normal.
 - **Sauter une question** : le bouton rouge SKIP, à droite du bouton principal, affiche la correction, donne 0 point, envoie la question dans la révision et ne retire pas de cœur.
-- **Révision des erreurs** : les questions ratées du cours sélectionné reviennent dans une session dédiée.
+- **Révision des erreurs** : les questions ratées de tous les modules du cours sélectionné reviennent dans une session dédiée, accessible depuis la partie droite du bouton d’examen.
 - **Scripts CQL et MQL** : une fois un parcours terminé, l'application génère le script complet correspondant, prêt à copier.
 - **Sauvegarde locale** : progression, XP, série et erreurs dans le navigateur. Une leçon quittée en cours est reprise automatiquement, avec sa position, ses cœurs et la réponse en cours.
 - **Installation PWA** : icône sur l'écran d'accueil, lancement en plein écran et démarrage hors ligne grâce au service worker.
@@ -133,13 +133,13 @@ Le champ `e` contient l'explication affichée après correction. Une question de
 
 | Clé | Contenu |
 | --- | --- |
-| `cassduo` | progression complète : `done`, `xp`, `streak`, `last`, `best`, `wr`, `seen` |
+| `cassduo` | progression complète : `done`, `xp`, `streak`, `last`, `bests`, `wr`, `seen` |
 | `cassduo_ui` | préférences : taille de texte, mode libre, format des leçons et cours sélectionné |
 | `data/users/<id>/progress` | document cloud, uniquement si `window.claude` est disponible |
 
 Les clés `cassduo` et `cassduo_ui` gardent leur nom historique : les renommer casserait les progressions existantes.
 
-Le code de sauvegarde `PLP1.<base64url>.<somme>` contient les leçons validées, l'XP, la série, le record, les identifiants d'exercices à revoir et les versions de contenu déjà vues (`seen`). L'ancien préfixe `ECO1` reste accepté à l'import. La somme est un contrôle d'intégrité, pas une sécurité. À l'import, le code est validé puis fusionné sans jamais écraser une progression plus avancée.
+Le code de sauvegarde `PLP1.<base64url>.<somme>` contient les leçons validées, l'XP, la série, les records par cours, les identifiants d'exercices à revoir et les versions de contenu déjà vues (`seen`). L'ancien préfixe `ECO1` reste accepté à l'import. La somme est un contrôle d'intégrité, pas une sécurité. À l'import, le code est validé puis fusionné sans jamais écraser une progression plus avancée.
 
 ## Déploiement
 

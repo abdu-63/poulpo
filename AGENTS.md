@@ -157,6 +157,8 @@ Conséquences :
 - La v42 ajoute les chapitres d'examen et les QCM contextuels (`ctx`), sans changer les identifiants.
 - La v43 fusionne le cours NoSQL en 21 modules (5 Cassandra, 6 MongoDB, 4 Graphe, 4 Redis, 2 EcoTrack) et passe à 50 leçons et 276 exercices. Les identifiants changent partout : `P.mig` passe à 43, `mapDone43` et `mapSeen43` remappent les leçons (une leçon fusionnée reste validée si une de ses anciennes leçons l'était), `P.wr` est vidé, et les codes antérieurs sont convertis à l'import et à la fusion cloud.
 - La v44 recale la pastille des interrupteurs et ajoute leur glissement, avec un retour à l'appui ; aucun identifiant ne change.
+- La v45 rend le record d'examen propre à chaque cours (`P.bests`). Le record global hérité (`P.best`) est rattaché au cours sélectionné à la première ouverture, puis supprimé ; les anciens codes `PLP1` restent acceptés et leur record est rattaché au cours sélectionné à l'import. Aucun identifiant d'exercice ne change.
+- La v46 fusionne « Examen blanc » et « Réviser mes erreurs » dans un contrôle unique : la partie droite affiche le total d'erreurs du cours et lance la révision, la partie gauche lance l'examen. Sans erreur, le bouton d'examen reprend toute la largeur. Aucun identifiant ne change.
 
 ### 5.4 Énoncés du TP (`SP`)
 
@@ -214,7 +216,7 @@ Le cours sélectionné est stocké dans `UI.course` (`cassduo_ui`). Au démarrag
 ### 6.1 État persistant `P`
 
 ```js
-P = { done: [], xp: 0, streak: 0, last: "", best: 0, wr: {}, seen: {} }
+P = { done: [], xp: 0, streak: 0, last: "", bests: {}, wr: {}, seen: {} }
 ```
 
 | Champ | Sens |
@@ -223,7 +225,7 @@ P = { done: [], xp: 0, streak: 0, last: "", best: 0, wr: {}, seen: {} }
 | `xp` | XP cumulé des leçons |
 | `streak` | série de jours consécutifs |
 | `last` | `Date.toDateString()` du dernier jour actif |
-| `best` | meilleure note d'examen sur 20 |
+| `bests` | meilleure note d'examen sur 20, par cours : `{ nosql: 18, java: 12.5 }` |
 | `wr` | map `exerciseId → 1` des exercices à revoir |
 | `seen` | map `lessonIndex → version de contenu vue` pour la pastille `Nouveau` |
 
@@ -238,7 +240,7 @@ P = { done: [], xp: 0, streak: 0, last: "", best: 0, wr: {}, seen: {} }
 - `bank` est la liste mélangée `{t, id}` des blocs et intrus.
 - `fid` sert à restaurer le focus après un réordonnancement clavier.
 - `fmt` vaut `"t"` ou `"b"` quand une leçon est lancée en format converti ; l'examen, la révision et le module `exam: 1` restent en format normal.
-- `scored` vaut `true` pour une leçon `exam: 1` : la progression suit la position, aucun cœur n’est retiré et `finish()` affiche une note sur 20. La note ne compte que la première réponse à chaque question : une question remise après une erreur ne rapporte pas son point. `P.best` n’est pas modifié.
+- `scored` vaut `true` pour une leçon `exam: 1` : la progression suit la position, aucun cœur n’est retiré et `finish()` affiche une note sur 20. La note ne compte que la première réponse à chaque question : une question remise après une erreur ne rapporte pas son point. `P.bests` n’est pas modifié.
 - `skipped` indique que la question a été passée : 0 point, sans retirer de cœur.
 
 Une leçon interrompue est conservée à part dès la première réponse, sélection ou brouillon : `saveSess()` écrit une copie compacte de `S` dans `cassduo_sess` après chaque rendu, à la fermeture de l'onglet et pendant la saisie. `readSess()` vérifie la version, la leçon, l'ordre des questions et les bornes avant toute restauration. `start(i)` reprend la session ; `start(i,1)` l'efface et recommence la leçon. `finish()` et `reset()` suppriment la session. Les examens et la révision ne sont pas repris.
@@ -260,10 +262,10 @@ Ne pas renommer ces clés sans migration. Elles gardent leur nom historique `cas
 Format : `PLP1.<base64url(JSON)>.<djb2(base64)>`. L'ancien préfixe `ECO1` reste accepté à l'import.
 
 ```js
-{ v: 1, d: "010…", x: 120, s: 3, l: "Mon Nov 08 2026", b: 16, w: [ "3-2" ], n: { "0": 2 }, m: 28 }
+{ v: 1, d: "010…", x: 120, s: 3, l: "Mon Nov 08 2026", b: 16, bb: { nosql: 16, java: 12.5 }, w: [ "3-2" ], n: { "0": 2 }, m: 28 }
 ```
 
-`parseCode` vérifie le préfixe, la longueur, les types, les bornes et les identifiants d'exercice. La chaîne `d` et l'objet `n` sont bornés par `L.length` (ou par 72 pour un code antérieur à la v43), pour accepter les sauvegardes existantes sans laisser passer une sauvegarde surdimensionnée. `n` est optionnel. `m` porte la version de migration des identifiants : un code antérieur à 28 voit ses erreurs remappées par `remapWr` avant la fusion. `mergeCode` fusionne sans régression : union des leçons validées, maximum pour l'XP et le record, maximum pour la série en cas de même date, union des erreurs, maximum pour `seen`.
+`parseCode` vérifie le préfixe, la longueur, les types, les bornes et les identifiants d'exercice. La chaîne `d` et l'objet `n` sont bornés par `L.length` (ou par 72 pour un code antérieur à la v43), pour accepter les sauvegardes existantes sans laisser passer une sauvegarde surdimensionnée. `n` est optionnel. `bb` est optionnel : c'est la map des records par cours, avec des clés de `COURSES` et des notes de 0 à 20. `b` reste la meilleure note toutes matières confondues pour les anciennes versions. `m` porte la version de migration des identifiants : un code antérieur à 28 voit ses erreurs remappées par `remapWr` avant la fusion. `mergeCode` fusionne sans régression : union des leçons validées, maximum pour l'XP, maximum par cours pour les records (un code sans `bb` rattache son `b` au cours sélectionné), maximum pour la série en cas de même date, union des erreurs, maximum pour `seen`.
 
 Le checksum djb2 détecte une corruption de copier-coller. **Ce n'est pas une sécurité.** Ne jamais s'en servir comme authentification.
 
@@ -464,7 +466,7 @@ Le script vérifie :
 18. Le mode libre débloque toutes les leçons, survit au rechargement, et se désactive depuis les paramètres.
 19. Une leçon déjà validée affiche la pastille « Nouveau » après l'ajout d'une question de cours, puis la perd une fois refaite.
 20. Le sélecteur de cours s'ouvre en haut, le cours actif est entouré, les cours sans contenu sont marqués « Bientôt » et désactivés.
-21. Changer de cours met à jour le titre, les parcours, les compteurs, l'examen blanc et la révision ; le choix survit au rechargement.
+21. Changer de cours met à jour le titre, les parcours, les compteurs, le record d'examen, l'examen blanc et la révision ; le choix survit au rechargement.
 22. Le sélecteur se ferme au clic extérieur et avec `Échap`, le focus revient au bouton, et la page ne défile pas derrière.
 23. Un cours enregistré mais devenu vide (ou inconnu) retombe sur NoSQL au chargement.
 24. Le manifeste, les icônes et `sw.js` se chargent sans 404 ; `navigator.serviceWorker.ready` passe.
@@ -483,6 +485,7 @@ Le script vérifie :
 37. « Chapitres de l’examen » sous « Examen blanc » liste les parcours du cours. Exclure les TPs Java puis lancer l’examen ne tire aucune question de `tps` ; le choix survit au rechargement, reste propre au cours et ne modifie pas la révision des erreurs.
 38. Les QCM marqués `ctx` (TP1 à TP6, projet ML, TP5 Neo4j, TP2 Redis, révision Cassandra) affichent l'énoncé ou la carte mémo avant la correction, en format normal comme en 100 % écrit.
 39. Les interrupteurs du mode libre et des chapitres d'examen ont une pastille centrée dans la piste (3 px de marge à gauche comme à droite), glissent en 200 ms, se réduisent à l'appui et restent instantanés sous `prefers-reduced-motion`.
+40. Le contrôle fusionné « Examen blanc / Réviser (N) » affiche le total des erreurs de tous les modules du cours ; chaque moitié lance son action en un appui, et le bouton d'examen reprend toute la largeur quand il n'y a plus d'erreurs.
 
 ## 12. Skills du projet
 
@@ -525,7 +528,7 @@ Charger un skill avec l'outil `skill` ou en le mentionnant `@skill-id`. Ne pas c
 - **Mode libre** : il débloque les leçons, pas les boutons « Mon script CQL/MQL », qui restent liés à la validation complète du parcours.
 - **Skip** : en leçon, une question passée compte 0 et part dans la révision, mais ne retire pas de cœur. En examen, elle compte comme une erreur.
 - **QCM contextuels** : un QCM dont la réponse dépend de l'énoncé du TP, du diagramme ou de la carte mémo porte `ctx: 1`. Sans ce champ, `spCard` masque le panneau pour tous les QCM. `fmtEx` conserve l'affichage en 100 % écrit.
-- **Chapitres de l'examen** : `UI.exam` stocke, par cours, les parcours exclus de l'examen blanc. Le dernier parcours actif ne peut pas être exclu et `exOff` retombe sur « inclus » si toutes les entrées sont absentes. La révision des erreurs n'est pas filtrée. Le record `P.best` reste global.
+- **Chapitres de l'examen** : `UI.exam` stocke, par cours, les parcours exclus de l'examen blanc. Le dernier parcours actif ne peut pas être exclu et `exOff` retombe sur « inclus » si toutes les entrées sont absentes. La révision des erreurs n'est pas filtrée. Le record est propre au cours (`P.bests`).
 - **Interrupteurs animés** : `setFree`, `toggleExamTrack` et `examAllTracks` modifient `aria-checked` et le résumé via `syncExamSetup()` sans reconstruire la vue. Un `settings()` ou `examSetup()` complet remplacerait le nœud : la transition ne jouerait pas et le focus serait perdu.
 - **Modes convertis** : les questions des leçons en format 100 % écrit / 100 % blocs sont générées au runtime par `fmtEx` (QCM vers saisie ou mots, commandes vers l'autre format). Les QCM à réponses multiples font exception : `fmtEx` les renvoie tels quels, sans étiquette de format, car une réponse écrite ne peut pas exprimer un ensemble de cases. L'examen et la révision ne sont pas convertis. Le contenu dérivé n'est pas contrôlé par `verify.mjs`, qui ne lit que `L`.
 - **Cours sans leçons** : `hasLessons()` décide de la disponibilité. Ne pas rendre un cours vide sélectionnable ; le sélecteur affiche « Bientôt » et un état désactivé. Les trois cours actuels ont du contenu.
@@ -533,9 +536,9 @@ Charger un skill avec l'outil `skill` ou en le mentionnant `@skill-id`. Ne pas c
 - **Graphe et Redis** : les parcours `graphe` et `redis` ajoutent les cours 5 et 2 avec leurs TP. Depuis la v43, ils sont fusionnés en 4 modules chacun (Graphe aux index 41 à 44, Redis aux index 45 à 48). Les modules de cours portent `co: 1` et `cv: 2` ; les TP5 et TP2 en contiennent aussi, affichées en tête de module. `courseLessons` parcourt les parcours dans l'ordre de `TR`, ce qui aligne la numérotation affichée sur l'ordre des sections.
 - **Carte mémo ML** : `CARTE_ML.pdf` résume le cycle en cinq étapes, tandis que la séance 1 en détaille huit. Les exercices suivent la carte mémo et les séances 1 à 7 ; les fiches plus détaillées (ROC, moyennes macro/weighted, forêts, boosting) restent hors du parcours principal ou en culture générale.
 - **Numérotation** : `home()` calcule `pos` à partir des leçons du cours. Ne pas revenir à `k+1` avec l'index global, sinon Java commencerait au numéro 27.
-- **Record d'examen** : `P.best` reste global à l'application, même si l'examen ne tire que des questions du cours sélectionné.
+- **Record d'examen** : `P.bests` est indexé par cours. Un record global hérité de la version précédente est rattaché au cours sélectionné lors de la migration, puis `P.best` est supprimé ; un ancien code `PLP1` sans `bb` suit la même règle à l'import.
 - **Reprise de leçon** : une seule session est conservée, pour une leçon à la fois. Les examens et la révision ne sont pas repris. `readSess()` rejette une session dont la version, la leçon ou l'ordre des questions ne correspond plus au contenu actuel.
-- **Examen de POO** : le parcours `javaexam` ne contient qu'une leçon, donc elle est toujours débloquée. `S.scored` remplace les cœurs par une note sur 20 ; le module compte dans `P.done`, `courseDone("java")` et la révision, mais pas dans `P.best`. Les questions ratées sont rejouées jusqu'à la bonne réponse, mais `S.ok` ne compte que les premières réponses : une reprise ne rapporte pas de point.
+- **Examen de POO** : le parcours `javaexam` ne contient qu'une leçon, donc elle est toujours débloquée. `S.scored` remplace les cœurs par une note sur 20 ; le module compte dans `P.done`, `courseDone("java")` et la révision, mais pas dans `P.bests`. Les questions ratées sont rejouées jusqu'à la bonne réponse, mais `S.ok` ne compte que les premières réponses : une reprise ne rapporte pas de point.
 
 ## 14. Definition of done
 
